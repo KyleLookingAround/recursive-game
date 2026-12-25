@@ -14,7 +14,7 @@ import { PLACE3, nightness, ptrs } from '../ui/world.ts';
 import { SENT } from '../ui/people.ts';
 import { riverPaths, way } from '../ui/walks.ts';
 import { after, into, pic, ready } from '../study/folk.ts';
-import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
+import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, ISLAND, NODES, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet, SHAPES } from './plan.ts';
 import type { P } from './plan.ts';
 import { LIGHTS, MOVERS, STANDS, standsKey } from './stands.ts';
 import { hallWays } from './halls.ts';
@@ -170,4 +170,4 @@ function glints(c: Ctx, now: number, x0: number, y0: number, x1: number, y1: num
   c.restore(); }
 
 if (RIVER) { PLACE3.draw = (c, now, dt, _G, ids) => draw(c, now, dt, ids); after.push(() => { if (scene) scene.key = ''; });
-  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __river: () => ({ ...count, trees: scene?.trees.length, wet, bridge: BRIDGE, home: HOME_R, bounds: B, sent: [...SENT], lamps: LAMPS.map(l => [l[0], l[1]]), isle: ISLE, street: STREET, paths: scene?.paths || [], way: (id: string) => { const w = way(null, id), d = doorOf(id), z = w[w.length - 1]; return w.length > 1 ? Math.hypot(z[0] - d.xOut, z[1] - d.yCor) : null; } }) }); }
+  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __river: () => ({ ...count, trees: scene?.trees.length, treesAt: () => scene?.trees || [], shapes: SHAPES, quay: NODES.jetty, wet, bridge: BRIDGE, home: HOME_R, bounds: B, sent: [...SENT], lamps: LAMPS.map(l => [l[0], l[1]]), isle: ISLE, street: STREET, paths: scene?.paths || [], way: (id: string) => { const w = way(null, id), d = doorOf(id), z = w[w.length - 1]; return w.length > 1 ? Math.hypot(z[0] - d.xOut, z[1] - d.yCor) : null; } }) }); }

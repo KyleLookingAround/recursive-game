@@ -1384,6 +1384,9 @@ async def zoom_far(browser, saves):
 
 
 # The railway's rects (track, dock, every car) and the building's outline as drawn last frame, in page px (trains.ts spy).
+# on the river (where there is one line, behind the village): the line across the screen, and the train on it; and every room that stands, for nothing of it to run through
+RAIL_RIVER = r"""() => { const q = __village().rail, c = __g().cam, l = document.getElementById('lab').getBoundingClientRect(), at = (x, y, w, h) => [(x * 22 - c.x) * c.s + l.left, (y * 22 - c.y) * c.s + l.top, w * 22 * c.s, h * 22 * c.s];
+  return { rail: [at(-52, q.y - 1.8, 132, 2.8), at(q.from, q.y - 1, q.to - q.from, 2.6), ...q.cars.map(x => at(x - .9, q.y - 1.8, 1.8, 2.8))], shells: visibleRooms().map(v => { const r = __lay[v.id]; return at(r.x, r.y - 1, r.w, r.h + 1); }) }; }"""
 RAIL = r"""() => { const r = __rail(), lc = document.getElementById('lc').getBoundingClientRect(), at = q => [q[0] + lc.left, q[1] + lc.top, q[2], q[3]];
   return { rail: r.rail.map(at), shell: r.shell.length ? at(r.shell) : null }; }"""
 
@@ -1394,6 +1397,10 @@ def coupled(carts):
     bad = []
     for i, p in enumerate(carts):
         for q in carts[i + 1:]:
+            if min(abs(p[4]), abs(p[5])) > .01 or min(abs(q[4]), abs(q[5])) > .01:  # the river's ways run at any angle: as below, along the way one drives and across it
+                dx, dy, on = q[0] - p[0], q[1] - p[1], p[4] * q[4] + p[5] * q[5]
+                if on > .9 and abs(dx * p[4] + dy * p[5]) < 1.5 * p[2] and abs(dx * p[5] - dy * p[4]) < p[3]: bad.append([round(v) for v in p[:2] + q[:2]])
+                continue
             if (p[4], p[5]) != (q[4], q[5]):
                 continue  # one parked and one driving, or two passing the other way: not coupled
             gx = max(p[0], q[0]) - min(p[0] + p[2], q[0] + q[2])
@@ -1403,8 +1410,29 @@ def coupled(carts):
     return bad
 
 
-WAYS = """()=>{const w=__ways(),u=1.35,TS=22;return {look3:w.look3,lines:w.lines,pond:w.pond,doors:w.doors,rooms:w.rooms,
-  folk:__folk().map(p=>[p.role+' '+p.room+' '+p.spot,p.x,p.y,p.cur,p.dest,p.state]),carts:__carts().map(b=>[(b[0]+3.5*u)/TS,(b[1]+3.4*u)/TS,b[4],b[5]]),hauls:window.__hauls?__hauls():[],strolls:window.__strolls?__strolls():[]}}"""
+WAYS = """()=>{const w=__ways(),u=1.35,TS=22,q={look3:w.look3,lines:w.lines,pond:w.pond,doors:w.doors,rooms:w.rooms,
+  folk:__folk().map(p=>[p.role+' '+p.room+' '+p.spot,p.x,p.y,p.cur,p.dest,p.state]),carts:__carts().map(b=>[(b[0]+3.5*u)/TS,(b[1]+3.4*u)/TS,b[4],b[5]]),hauls:window.__hauls?__hauls():[],strolls:window.__strolls?__strolls():[]};
+  if(window.__river){const r=__river(),j=__works().boards,B=r.bridge,wet=([x,y])=>r.wet(x,y,.1)&&!(j&&x>j[0]&&x<j[0]+j[2]&&y>j[1]&&y<j[1]+j[3]+.05)&&!(Math.abs(x-B.x)<B.w/2&&B.spans.some(([a,b])=>y>a-.1&&y<b+.1));
+    q.pond=null;q.river={shapes:r.shapes,core:__machine().core,wet:[...q.folk.map(f=>[f[1],f[2]]),...q.carts.map(c=>[c[0],c[1]]),...q.hauls.flatMap(h=>[[h[0],h[1]],[h[4],h[5]]]),...q.strolls.map(f=>[f[0],f[1]])].filter(wet)}}
+  return q}"""
+
+
+def river_where(w):
+    """off_the_ways' question of a point on the river, where a room has an outline of its own, not a box, and one door or more in any side. The Machine's hall stands on the only way over: people go round its core
+    and papers go through it on the belt, so the hall is a wall to nobody, but its core is one to all but them. The water stands for the pond, with the bridge and the finished jetty's boards the only dry ways over it."""
+    rooms, V = w['rooms'], w['river']
+    def where(x, y, own=()):
+        for id in rooms:
+            if id == 'hall':
+                if math.hypot(x - V['core']['x'], y - V['core']['y']) < V['core']['r'] - .02 and 'belt' not in own: return 'in the core of the Machine'
+                continue
+            o, doors = V['shapes'][id]['poly'], V['shapes'][id]['doors']; gap = min(_seg_gap((x, y), o[i - 1], o[i]) for i in range(len(o)))
+            within = sum((b > y) != (d > y) and x < (c - a) * (y - b) / (d - b) + a for (a, b), (c, d) in zip(o, o[1:] + o[:1])) % 2
+            if gap > .1 and not within or any(math.hypot(x - a, y - b) <= 1.1 for a, b in doors): continue
+            if gap <= .1: return f'in the wall of {id}'
+            if id not in own: return f'inside {id}, which it is not entering'
+        return 'in the water' if [x, y] in V['wet'] else ''
+    return where
 
 
 def off_the_ways(w):
@@ -1412,7 +1440,9 @@ def off_the_ways(w):
     tiles; a room is entered at its door (0.8 of a tile to either side, and through the wall there), from the hallway."""
     bad, rooms, doors = [], w['rooms'], w['doors']
     def at_door(id, x, y, slack=.12):
-        r, d = rooms[id], doors[id]; wall = r['y'] if r.get('door') == 'top' else r['y'] + r['h']
+        r, d = rooms[id], doors[id]
+        if r.get('door') in ('east', 'west'): return abs(y - d['yIn']) <= .8 + slack and abs(x - d['x']) <= 1.1  # the river's doors in a side wall
+        wall = r['y'] if r.get('door') == 'top' else r['y'] + r['h']
         return abs(x - d['x']) <= .8 + slack and abs(y - wall) <= 1.1
     def where(x, y, own=()):
         for id, r in rooms.items():
@@ -1433,11 +1463,12 @@ def off_the_ways(w):
         for id, (nx, ny, nw, nh) in w.get('names', {}).items():
             if nx - .2 < x < nx + nw + .2 and ny + .05 < y < ny + nh + .7: return f"stands on the name of {id}"
         return ''
+    if w.get('river'): where = river_where(w)
     for who, x, y, cur, dest, state in w['folk']:
         why = where(x, y, (cur, dest)) or (state != 'walk' and on_name(x, y))
         if why: bad.append([who + ' (' + state + ')', round(x, 2), round(y, 2), why])
     for x, y, dx, dy in w['carts']:
-        why = where(x, y) or (not dx and not dy and on_name(x, y))
+        why = where(x, y, ('belt',)) or (not dx and not dy and on_name(x, y))
         if why: bad.append(['a run cart', round(x, 2), round(y, 2), why])
     for x, y, room, st, seat in w.get('strolls', []):  # staff on a break outdoors (the 3D look)
         why = where(x, y, (room,)) or (st == 1 and on_name(x, y))
@@ -1446,7 +1477,8 @@ def off_the_ways(w):
     for i, (x, y, k, st, px, py) in enumerate(H):  # a data cart and whoever pushes it
         why = where(x, y) or where(px, py) or (st == 2 and (on_name(x, y) or on_name(px, py)))
         if why: bad.append([f'the data cart for room {k}', round(x, 2), round(y, 2), why])
-        for x2, y2, k2, st2, _, _ in H[i + 1:]:
+        for x2, y2, k2, st2, px2, py2 in H[i + 1:]:
+            if w.get('river') and (x - px) * (x2 - px2) + (y - py) * (y2 - py2) < 0: continue  # they pass each other: on the river the way out of the archive runs down to a fork and up again beside itself
             if st == st2 and st != 2 and math.hypot(x - x2, y - y2) < .7: bad.append([f'the data cart for room {k}', round(x, 2), round(y, 2), f'nose to tail with the one for room {k2}'])
         for cx, cy, dx, dy in w['carts']:
             if not dx and not dy and math.hypot(x - cx, y - cy) < .3: bad.append([f'the data cart for room {k}', round(x, 2), round(y, 2), 'on a paper cart that waits'])
@@ -1552,18 +1584,31 @@ async def flat_look(browser, saves):
     return out
 
 
+# the river's ground as grounds_hold asks after today's: its ways, where one ends at nothing, its lamps with how far the nearest way or door is, and its trees
+RIVER_GROUND = """()=>{const r=__river(),w=__ways(),up=Object.keys(w.rects),D=up.map(id=>w.doors[id]).map(d=>[d.xOut,d.yCor]),P=r.paths,S=r.street,B=r.bridge.spans.flat().map(y=>[r.bridge.x,y]);
+  const gap=(q,L)=>{let m=1e9;for(let i=1;i<L.length;i++){const[a,b]=L[i-1],[c,d]=L[i],X=c-a,Y=d-b,t=Math.max(0,Math.min(1,((q[0]-a)*X+(q[1]-b)*Y)/((X*X+Y*Y)||1)));m=Math.min(m,Math.hypot(a+X*t-q[0],b+Y*t-q[1]))}return m},near=(q,L)=>Math.min(1e9,...L.map(d=>Math.hypot(d[0]-q[0],d[1]-q[1])));
+  const K=__works(),V=__village(),boxes=[...__halls().at,...[K.sites.glasshouse,K.plot].map(b=>[b.x,b.y,b.w,b.h])],  // the data halls, the glasshouse and the shed: a way may end there too, and where the boat ties up
+    at=q=>boxes.some(([x,y,w,h])=>q[0]>x-1.3&&q[0]<x+w+1.3&&q[1]>y-1.3&&q[1]<y+h+1.3)||near(q,[r.quay])<.1;
+  const ends=[];P.forEach((p,i)=>{for(const q of [p[0],p[p.length-1]])if(near(q,D)>.35&&gap(q,S)>.5&&near(q,B)>.6&&!P.some((o,j)=>j!==i&&gap(q,o)<.3)&&!at(q))ends.push(q)});
+  return {paths:P,ends,paved:0,trees:r.treesAt(),lamps:r.lamps.map(l=>[l[0],l[1],Math.min(near(l,D),near(l,r.isle),gap(l,S),gap(l,V.halt),gap(l,[[V.rail.from,V.rail.y+1.25],[V.rail.to,V.rail.y+1.25]]),...P.map(p=>gap(l,p)))])}}"""
+
+
 async def grounds_hold(browser, saves):
     """The campus's ground (docs/design/CAMPUS.md, the build's steps 1 and 2), in the 3D look at every save from 6 to 240 minutes:
     no path starts or ends nowhere (each end is a built room's door, a building's door, the road or a meeting of paths); no lamp
     stands off a path or a door; no power, water or fibre line is drawn inside the front (from the walk east, north of the data
     halls); and nothing jumps when a room is built: from one save to the next no room moves, no laid path moves or goes, no
-    tree moves, grows or appears (one may be felled), and no lamp shifts by less than a tile (it stays, goes or is new)."""
+    tree moves, grows or appears (one may be felled), and no lamp shifts by less than a tile (it stays, goes or is new).
+    On the river the same of its own ground: every way ends at a door, the street, the bridge or another way, or at the shed, the
+    glasshouse, a data hall or the quay; the lamps may also stand by the halt's platform and the way down from it; nothing moves from one save to the next. It draws no service line at all, so there is none to keep out of the front."""
     FRONT = (-1.9, -3.0, 23.5, 41.2)  # x0, y0, x1, y1 in tiles
     mins = (6, 12, 18, 30, 45, 50, 90, 100, 190, 200, 240)
 
     async def one(m):
         p = await open_page(browser, None, saves[m], False)
-        await p.step(240); w = await p.ev("()=>__ways()"); await p.ctx.close()
+        await p.step(240); w = await p.ev("()=>__ways()")
+        if river(): w['ground'] = await p.ev(RIVER_GROUND)
+        await p.ctx.close()
         return m, w
     out, seen, was = [], 0, None
     for m, w in await asyncio.gather(*(one(m) for m in mins)):
@@ -1577,7 +1622,9 @@ async def grounds_hold(browser, saves):
             seen += 1
             if min(a, c) < FRONT[2] and max(a, c) > FRONT[0] and min(b, d) < FRONT[3] and max(b, d) > FRONT[1]:
                 out.append(f"grounds ({m} min): the service line {[round(v, 2) for v in (a, b, c, d)]} is drawn inside the front")
-        if m >= 200 and len(w['south']['lines']) < 6: out.append(f"grounds ({m} min): only {len(w['south']['lines'])} service lines are drawn, so the check proves nothing")
+        if river():
+            if w['lines']: out.append(f'grounds ({m} min): service lines are drawn on the river')
+        elif m >= 200 and len(w['south']['lines']) < 6: out.append(f"grounds ({m} min): only {len(w['south']['lines'])} service lines are drawn, so the check proves nothing")
         if was:
             m0, w0 = was; g0 = w0['ground']
             out += [f"grounds ({m0} to {m} min): the room {id} moved from {r} to {w['rects'][id]}" for id, r in w0['rects'].items() if id in w['rects'] and w['rects'][id] != r]
@@ -1615,11 +1662,12 @@ async def keeps_to_ways(browser, saves):
     inside a room it is neither in nor going to, or in the pond; the pond's bench and seats are on its bank; and the 3D look's data carts are never nose to tail, nor on a
     paper cart that waits; and in the 3D look nothing that stands still stands on a room's name or the line under it.
     On the south grounds (23 Dec 2026) no power, water or fibre line runs over a word: a hall's plate, a building's name or the gauge under it,
-    with the south grounds across the screen and from the whole campus."""
+    with the south grounds across the screen and from the whole campus.
+    On the river the same of everybody and everything that moves, by each room's own outline and doors, and in the water for in the pond (river_where). It has no flat look, no south grounds and draws no line."""
     async def one(m, query):
         out, seen, hauled = [], 0, 0
         p = await open_page(browser, None, saves[m], False, query=query)
-        for f in range(75):
+        for f in range(150 if river() else 75):  # longer on the river, which has one look to go through, not two
             await p.step(20)
             stray = await p.ev(STRAY)
             if stray: out.append(f'keeps to ways: {m} min{query}: drawn over the people, where no such thing stands: {stray[:3]}'); break
@@ -1630,7 +1678,7 @@ async def keeps_to_ways(browser, saves):
                 if len(out) > 2: break
         if (not query) != bool(await p.ev("()=>__ways().look3")): out.append(f"keeps to ways ({m} min): the page opened in the wrong look for '{query}' (the 3D look is the default, ?flat the old one)")
         if not query and m >= 90 and hauled < 20: out.append(f'keeps to ways ({m} min): only {hauled} data carts were seen out')
-        if not query and m >= 200:
+        if not query and m >= 200 and not river():
             for view, js in (('the south grounds across the screen', "()=>{const c=__g().cam;c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-25.6*22;c.uy=c.y=38.6*22-200/c.s}"), ('the whole campus', "()=>{__g().cam.user=0;document.getElementById('zFit').click()}")):
                 await p.ev(js); await p.step(240)
                 # a lid counts as a line, as wide as it is: the mains from the plant come up at lids (the campus's step 3), and no name may lie on one
@@ -1645,7 +1693,7 @@ async def keeps_to_ways(browser, saves):
                     out += [f"keeps to ways ({m} min): a building of the south grounds at {[x, y, w, h]} stands on the ground kept for {k[0]}" for k in so['kept'] if x < k[1] + k[3] and x + w > k[1] and y < k[2] + k[4] and y + h > k[2]]
         await p.ctx.close()
         return out, seen
-    got = await asyncio.gather(*(one(m, q) for m in (12, 90, 200, 240) for q in ('?flat', '')))
+    got = await asyncio.gather(*(one(m, q) for m in (12, 90, 200, 240) for q in (('',) if river() else ('?flat', ''))))
     out, seen = [o for g in got for o in g[0]], sum(g[1] for g in got)
     if seen < 5000: out.append(f'keeps to ways: only {seen} people, carts and lines were looked at')
     print(f'ui keeps to ways  {seen} places ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -1657,14 +1705,19 @@ async def no_train_inside(browser, saves):
     the railway draws falls inside the building's outline, and no lab view (home with the bench closed and open, every
     fit page but the whole campus, which the line runs past, at 6 to 240 minutes; at 190 the home view holds the seventh row's frontier) shows the line at all. Nor do
     the run carts make one (round 8: the queue at the grading office read as a little train): with the office full and
-    the queue full, over 40 frames, no two carts are coupled nose to tail, waiting or driving."""
+    the queue full, over 40 frames, no two carts are coupled nose to tail, waiting or driving. On the river the one
+    line runs behind the village: with a train at the halt, nothing of it lies on a room or shows in a lab view."""
     async def carts(m):
         out = []
         p = await open_page(browser, None, saves[m], False)
         await p.ev("()=>{const g=__g();for(const x of g.s.st)if(x.built&&x.auto>=1)x.agents+=60}")
         await p.step(600)
+        for _ in range(6 if river() else 0):  # the ways are longer there: the queue takes its time to fill
+            if (await p.ev("()=>__traffic()"))['queued'] >= 3: break
+            await p.step(300)
         t = await p.ev("()=>__traffic()")  # the 3D look's carts are bigger, so its queue holds 2, not 6: full is full for the look on the screen
-        if t['queued'] < min(3, t['most']) or t['most'] < 2:
+        through = river() and m == 240  # the Machine stands there: papers go through it, and none wait at the office any more
+        if not through and (t['queued'] < min(3, t['most']) or t['most'] < 2):
             out.append(f"no train inside ({m} min): could not fill the queue at the grading office ({t['queued']} of {t['most']} waiting)")
         for f in range(40):
             await p.step(30)
@@ -1686,16 +1739,22 @@ async def no_train_inside(browser, saves):
             uy = round(await p.ev("()=>__g().cam.uy"))
             if page > 1 and uy == tops[1]: break
             tops.append(uy)
-            await p.ev("()=>__trainsMidway()"); await p.step(2)  # both trains out, halfway across the map
-            r, vis = await p.ev(RAIL), await p.ev(VISIBLE)
+            if river():  # its one train, stopped at the halt, at home; after that the line itself, which every train keeps to (the next comes only when somebody moves in)
+                if not page and not await p.ev("()=>{if(!__village().rail.cars.length)__drive.train();for(let i=0;i<1500&&!(__village().train&&__village().train.v===0);i++)__step(4,1000/60);return !!__village().train}"): out.append(f'{where}: no train comes')
+                r = await p.ev(RAIL_RIVER)
+            else: await p.ev("()=>__trainsMidway()"); await p.step(2); r = await p.ev(RAIL)  # both trains out, halfway across the map
+            vis = await p.ev(VISIBLE)
+            if river(): vis[1] = max(vis[1], await p.ev("()=>document.getElementById('lab').getBoundingClientRect().top+__free.note"))  # the note line's backing hides what is behind it, and the line runs just there
+            shells = r.get('shells') or [r['shell']]
             view = f'{where}, {"home" if not page else f"fit page {page}"}'
             views += 1
-            if not r['shell'] or len(r['rail']) < 3:
+            if not shells[0] or len(r['rail']) < (3 if not page or not river() else 2):
                 out.append(f'{view}: the railway spy saw no track and trains ({len(r["rail"])} rects)')
                 continue
             for q in r['rail']:
-                if overlap(q, r['shell']):
-                    out.append(f'{view}: the railway draws {[round(v) for v in q]} inside the building {[round(v) for v in r["shell"]]}')
+                hit = next((s for s in shells if overlap(q, s)), None)
+                if hit:
+                    out.append(f'{view}: the railway draws {[round(v) for v in q]} inside the building {[round(v) for v in hit]}')
                     break
             if not await p.ev("()=>__over()") and any(overlap(q, [vis[0], vis[1], vis[2] - vis[0], vis[3] - vis[1]]) for q in r['rail']):  # Fit's last stop shows the whole campus, and the line runs past the south of it
                 out.append(f'{view}: the railway shows in the lab view')
@@ -1703,7 +1762,7 @@ async def no_train_inside(browser, saves):
         return out, views
     got = await asyncio.gather(*(one(m, bench) for m in (6, 12, 90, 190, 240) for bench in (False, True)))
     out, views = [o for g in got for o in g[0]], sum(g[1] for g in got)
-    out += [o for g in await asyncio.gather(*(carts(m) for m in (90, 190, 240))) for o in g]
+    out += [o for g in await asyncio.gather(*(carts(m) for m in ((90, 190, 200, 240) if river() else (90, 190, 240)))) for o in g]
     print(f'ui no-train  {views} views, carts apart ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
@@ -4266,8 +4325,8 @@ SAME = {'load_over', 'time_away', 'buy_tens', 'buy_fives', 'record_chips', 'benc
 # OWN: the river has a check of its own that asks the same, in tests/river_check.py.
 OWN = {'zoom_far': 'nothing: this one looks at both maps by itself', 'bus': 'omnibus', 'trains': 'arrivals (the staff), boat (the racks), halls (where they stand)'}
 # NOT_YET: it asks after a place of today's map, and has to be given the river's. A name leaves this list when it passes there; none is to be asked less than it asks here.
-NOT_YET = {'camera': "today's home and its rows", 'frontier': "today's rows", 'campus_views': "today's quarters", 'no_train_inside': "today's rails",
-           'keeps_to_ways': "today's paths", 'grounds_hold': "today's lawns", 'crawler': 'the dish, still to come',
+NOT_YET = {'camera': "today's home and its rows", 'frontier': "today's rows", 'campus_views': "today's quarters",
+           'crawler': 'the dish, still to come',
            'grad_badge': "today's camera", 'workshop': "today's lawn"}
 
 
