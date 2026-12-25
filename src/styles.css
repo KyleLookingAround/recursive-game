@@ -187,7 +187,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
    in the map bar beside the zoom pill, where no name, toast or hint goes, and rides above the bench with the pill. */
 .edge{position:absolute;z-index:2;left:148px;bottom:10px;height:28px;padding:0 10px;border-radius:8px;border:1.5px solid var(--or);background:rgba(23,25,29,.92);color:var(--or2);font-family:var(--mono);font-size:var(--f3);line-height:1;white-space:nowrap}
 /* a narrow phone: the badge stops short of the bench button */
-@media (max-width:379px){.rev{min-width:116px;padding:8px 6px}.edge{left:144px;padding:0 7px}}
+@media (max-width:379px){.rev{min-width:116px;padding:8px 6px}.edge{left:144px;padding:0 4px;letter-spacing:-.04em}} /* "robots", the longest word it says, ends before the bench's button */
 .edge.calm{border-color:var(--okEdge);color:var(--mu)}
 .edge:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}.edge b{display:inline-block;font-weight:600;margin-right:5px}.edge b.l{transform:scaleX(-1)}
 /* the road's sheet: a mark, a name and a line for each step */
@@ -197,7 +197,7 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 
 .edge.blue{color:var(--blueInk);border-color:var(--blueLine)}.edge.blue *{color:inherit}/* on the river it leads to a blue plot, and the one orange thing is the tag */
 /* the river's slips and tags (?river, src/river/boards.ts): cream for trouble in words, blueprint blue for what is not there yet; 24 px to the eye, 44 to the finger */
-.slip,.ptag,.otag{position:absolute;left:0;top:0;z-index:1;height:24px;padding:0 8px;border:0;border-radius:4px;font-family:var(--mono);font-size:var(--f4);line-height:24px;white-space:nowrap;visibility:hidden}
+.slip,.ptag,.otag,.esign{position:absolute;left:0;top:0;z-index:1;height:24px;padding:0 8px;border:0;border-radius:4px;font-family:var(--mono);font-size:var(--f4);line-height:24px;white-space:nowrap;visibility:hidden}
 .slip{background:var(--cream);color:var(--onCream);box-shadow:0 2px 5px var(--void)}
 .ptag{background:var(--blueprint);color:var(--blueInk);border:1px solid var(--blueLine);line-height:22px}.ptag.dark{background:var(--card);color:var(--mu)}.ptag.now{color:var(--or2);border-color:var(--or)}
 .otag{background:var(--or);color:var(--void);font-weight:600}.otag.two{height:40px;line-height:17px;padding:3px 8px;white-space:pre;text-align:left}.otag.dark{background:linear-gradient(90deg,var(--or) var(--p,0%),var(--track) var(--p,0%)) 0 100%/100% 3px no-repeat var(--card);color:var(--tx)}
@@ -212,7 +212,9 @@ button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .modal.dock .up button.c{border:0;border-left:1px solid var(--edge);background:none;min-width:150px;font-family:var(--mono)}.modal.dock .rooms{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px}.modal.dock .rooms button{height:44px;border:0;border-radius:10px;background:var(--card2);font-size:var(--f3);font-weight:600}.modal.dock .rooms button:disabled{visibility:hidden}
 /* a short phone (360 by 640): closer rows, and the notes wait outside, so that the room keeps a third of the screen */
 @media (max-height:700px){.modal.dock .sheet{height:calc(314px + env(safe-area-inset-bottom))!important;padding-top:6px}.modal.dock .rd2{height:34px;line-height:17px;margin-bottom:4px}.modal.dock .rows{height:188px}.modal.dock .up{height:44px;margin-bottom:3px}.modal.dock .up .t{line-height:15px}.modal.dock .up .ds{line-height:13px;max-height:26px}.modal.dock .rooms{margin-top:4px}.lab.in .log{visibility:hidden}.lab.benched .zoom,.lab.benched .edge{visibility:hidden}/* a sliver of map is left over the bench: nothing on it to zoom or to go to */}
-.slip:before,.ptag:before,.otag:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+.slip:before,.ptag:before,.otag:before,.esign:before{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+/* the next step out of view, at the screen's edge: orange for a buy, a blueprint's blue for a plot */
+.esign{z-index:2;height:40px;line-height:17px;padding:3px 8px;white-space:pre;text-align:left;background:var(--or);color:var(--void);font-weight:600}.esign.plot{background:var(--blueprint);color:var(--or2);border:1px solid var(--or);padding:2px 7px;font-weight:400}
 /* the river's dock (dock.ts; docs/design/PANELS.md): one buy at the foot of the map, which stays undimmed. Its parts never move: the
    name and the cross, two or three lines, the buttons with "Buy it" at the right. */
 #dock{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,100%);height:calc(208px + env(safe-area-inset-bottom));z-index:50;display:none;flex-direction:column;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--okEdge)}

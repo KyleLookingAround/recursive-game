@@ -461,7 +461,8 @@ async def stays(p, frames, where):
 
 
 async def by_badge(p, rid, where):
-    """The edge badge points at rid, and a tap on it brings rid into view."""
+    """The edge badge points at rid, and a tap on it brings rid into view. On the river the next step's own tag or sign speaks before it (one sign at a time: tests/river_check.py, `signs`), so that is hushed here."""
+    if river(): await p.ev("()=>{__tag(null);__step(60,1000/60)}")
     for _ in range(20):
         if await p.ev("()=>__edge()") in (rid, '!' + rid) and await p.ev(EDGE): break
         await p.step(15)
@@ -726,6 +727,7 @@ async def frontier(browser, saves):
             await p.ctx.close()
             continue
         await p.step(600)  # past any look
+        if river(): await p.ev("()=>{__tag(null);__step(60,1000/60)}")  # the next step's own tag or sign speaks before the badge
         if not await whole_in_view(p, 's8') and await p.ev("()=>__edge()") != 's8':
             out.append(f'{where}: the home view leaves out Code repair\'s plot, and no edge badge leads there {[round(v) for v in await room_rect(p, "s8")]}')
         # fit pages through the lab with a judging hint up (Round 7: six presses did nothing): every press moves the camera
@@ -2506,32 +2508,33 @@ def behind(at):
 
 
 async def next_tag(browser):
-    """next_step on the river, where the orange tag says the one thing to do next (a plot, its own price; out of view, the badge leads there). A player who presses only what is orange or what the badge says, on seeds 1 to 3: every tag
+    """next_step on the river, where the orange tag says the one thing to do next (a plot, its own price; out of view, a sign at the screen's edge, or the badge where there is no room for one). A player who presses only what is orange or what the badge says, on seeds 1 to 3: every tag
     opens the dock with that very buy, every buy whose money is there can be pressed, no step that can be paid for stays out of reach for a minute, and it reaches the first room that runs itself and then the first that improves itself
     within SOON minutes, at once and with a reader's pause, on both phones, the reader at most BEHIND minutes after the other. What the player does besides, and why:
     - an event's card gets its last answer, which costs nothing: it is what a card left alone does;
     - a tag, a price or the badge is pressed only while it can be seen and is lit: a dark tag is a price still being saved for;
     - a tag that names something else once it is tapped is let go once: what it named was settled in that moment. Twice is a fault;
-    - the dock's button takes no tap for a third of a second after its words change (LOCK in dock.ts): that is waited out, two seconds at most;
+    - the dock's button takes no tap for half a second after its words change (LOCK in dock.ts): that is waited out, two seconds at most;
     - the badge and a trouble's slip are tapped at most every four seconds, the time the view takes to arrive;
     - after the badge, Fit is pressed if the view stayed where the badge led: home never moves by itself, and the next tag may be there;
-    - one agent out of sight is not counted as out of reach: the badge waits for several (the founder, 24 Dec 2026);
+    - while the dock stays open on a next buy that can be paid for, that is bought there, after the same pause, and its cross is tapped only when nothing is left to buy;
     - time is let pass ten seconds at a go only when nothing that can be paid for is named, and a quarter of a second is drawn after it: the rows the line may name are looked over on the screen's clock."""
     WALK = """([limit,wait])=>{const s=__g().s,$=id=>document.getElementById(id),seen=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1,bad=[],names=[],min=()=>(s.t/60).toFixed(1),t0=performance.now();
-      const W=window.__walk||={taps:0,mid:0,lost:0,at:0};
+      const W=window.__walk||={taps:0,all:0,mid:0,lost:0,at:0} /* taps: buys and the badge; all: every tap there is, to open, to buy, to close */;
       while(!s.st.some(x=>x.built&&x.auto>=3)&&s.t<limit&&bad.length<3&&performance.now()-t0<8000){
         const ev=document.querySelector('#evc.show');if(ev){const B=ev.querySelectorAll('button');B[B.length-1].click();__step(20,1000/60);continue} /* the last answer costs nothing: what a card left alone does */
         if($('modal').classList.contains('show')){if(__sheetOf()===null&&seen($('mOk')))$('mOk').click();else closeSheet();__step(20,1000/60);continue}
-        const n=__next(),tag=document.querySelector('.otag'),pt=[...document.querySelectorAll('.ptag.now')].find(seen);if(n&&names[names.length-1]!==n.long)names.push(n.long);
+        const n=__next(),lit=()=>{const t=document.querySelector('.otag');return seen(t)&&!t.classList.contains('dark')?t:[...document.querySelectorAll('.esign')].find(seen)},tag=lit(),pt=[...document.querySelectorAll('.ptag.now')].find(seen);if(n&&names[names.length-1]!==n.long)names.push(n.long);
         if(n&&n.btn==='bReal'){const r=__g().round;if(!__g().ui.open)$('revBtn').click();else if(r&&!r.done&&r.items[r.i])(r.items[r.i].hack?$('bHack'):$('bReal')).click();__step(40,1000/60);continue}
-        if(seen(tag)&&!tag.classList.contains('dark')){__step(20,1000/60);if(!seen(tag)||tag.classList.contains('dark'))continue;const T=__dock().tag;if(wait)__step(wait,1000/60);tag.click();__step(3,1000/60);const d=__dock();
+        if(tag){__step(20,1000/60);if(lit()!==tag)continue;const T=tag.classList.contains('esign')?__dock().sign:__dock().tag;if(wait)__step(wait,1000/60);tag.click();__step(3,1000/60);W.all++;const d=__dock();
           if(!d.open||!d.tag||T&&d.tag.btn!==T.btn){/* what it named may have been settled in that moment, or an event card come up: the same again is a fault */if(W.miss!==(T&&T.btn)){W.miss=T&&T.btn;$('dkX')?.click();__step(20,1000/60);continue}bad.push('at '+min()+' min a tap on the tag "'+tag.textContent+'" does not open the dock with it');$('dkX')?.click();__step(20,1000/60);continue}
-          W.miss='';const c=s.c.toNumber(),b=$('dkB');b.click();const paid=s.c.toNumber()<c;__step(2,1000/60);if(!paid){__step(40,1000/60);for(let i=0;i<20&&__dock().locked;i++)__step(6,1000/60);if(__dock().open&&__dock().tag?.ok){const c2=s.c.toNumber();$('dkB').click();if(!(s.c.toNumber()<c2))bad.push('at '+min()+' min "'+tag.textContent+'" has its money and cannot be pressed')}}
-          W.taps++;W.lost=0;if(s.t>=1800&&s.t<3600)W.mid++;$('dkX')?.click();__step(20,1000/60);continue}
-        if(pt){pt.click();__step(12,1000/60);const b=$('siteBtn');if(!b||b.disabled)bad.push('at '+min()+' min a tap on the price "'+pt.textContent+'" shows no button to press');else b.click();W.taps++;W.lost=0;closeSheet();__step(120,1000/60);continue}
-        const E=$('edge');if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>W.at){if(wait)__step(wait,1000/60);W.at=s.t+4;E.click();W.taps++;__step(110,1000/60);if(__g().cam.user===1){$('zFit').click();__step(60,1000/60)}continue}
-        const slip=[...document.querySelectorAll('.edgeslip,.slip')].find(seen);if(slip&&n&&n.rich&&n.btn&&s.t>(W.slip||0)){W.slip=s.t+4;slip.click();W.taps++;__step(30,1000/60);const b=$(n.btn);if(b&&!b.disabled){b.click();W.lost=0}closeSheet();__step(60,1000/60);continue} /* trouble's slip leads to the same room, and the badge keeps quiet beside it */
-        if(n&&n.rich&&n.btn&&n.at&&!n.btn.startsWith('u_agents')/* one agent out of sight is no errand: the founder */){W.lost+=1.2;if(W.lost>60){bad.push('for a minute at '+min()+' "'+n.long+'" could be paid for, and neither a tag, a price nor the badge led to it');W.lost=0}}else W.lost=0;
+          W.miss='';for(let run=0;run<40;run++){const c=s.c.toNumber(),b=$('dkB');b.click();const paid=s.c.toNumber()<c;__step(2,1000/60);if(!paid){__step(40,1000/60);for(let i=0;i<20&&__dock().locked;i++)__step(4,1000/60) /* its words have just changed, and it takes no tap for a moment */;if(__dock().open&&__dock().tag?.ok){const c2=s.c.toNumber();$('dkB').click();if(!(s.c.toNumber()<c2))bad.push('at '+min()+' min "'+tag.textContent+'" has its money and cannot be pressed')}}
+          W.taps++;W.all++;W.lost=0;if(s.t>=1800&&s.t<3600)W.mid++;__step(Math.max(24,wait),1000/60);if(!__dock().open||!__dock().tag?.ok||s.st.some(x=>x.built&&x.auto>=3))break}
+          if(__dock().open){$('dkX').click();W.all++}__step(20,1000/60);continue}
+        if(pt){pt.click();__step(12,1000/60);const b=$('siteBtn');if(!b||b.disabled)bad.push('at '+min()+' min a tap on the price "'+pt.textContent+'" shows no button to press');else b.click();W.taps++;W.all+=2;W.lost=0;closeSheet();__step(120,1000/60);continue}
+        const E=$('edge');if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>W.at){if(wait)__step(wait,1000/60);W.at=s.t+4;E.click();W.taps++;W.all++;__step(110,1000/60);if(__g().cam.user===1){$('zFit').click();W.all++;__step(60,1000/60)}continue}
+        const slip=[...document.querySelectorAll('.edgeslip,.slip')].find(seen);if(slip&&n&&n.rich&&n.btn&&s.t>(W.slip||0)){W.slip=s.t+4;slip.click();W.taps++;W.all+=3;__step(30,1000/60);const b=$(n.btn);if(b&&!b.disabled){b.click();W.lost=0}closeSheet();__step(60,1000/60);continue} /* trouble's slip leads to the same room, and the badge keeps quiet beside it */
+        if(n&&n.rich&&n.btn&&n.at){W.lost+=1.2;if(W.lost>60){bad.push('for a minute at '+min()+' "'+n.long+'" could be paid for, and neither a tag, a price nor the badge led to it');W.lost=0}}else W.lost=0;
         if(n&&n.rich){__step(70,1000/60);if(W.lost)continue}__adv(10);__step(16,1000/60) /* the rows it may name are looked over five times a second, on the screen's clock */;} /* what can be paid for is looked for at once, as a player does, while the badge takes its moment to show: ten seconds later the money has outgrown the small buys, and the lab saves instead */
       return {bad,names,...W,t:s.t,auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),done:s.t>=limit}}"""
     out, mins, at = [], [], {}

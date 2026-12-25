@@ -236,11 +236,11 @@ async def going_up(browser, saves):
 # every slip and tag on the map: what it touches, and whether it takes a tap (24 px to the eye, 44 to the finger)
 BOARDS = """()=>{const on=__boards().on,out=[],c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),hit=(a,b)=>a[0]<b[0]+b[2]&&a[0]+a[2]>b[0]&&a[1]<b[1]+b[3]&&a[1]+a[3]>b[1];
   const N=Object.entries(__ways().names).filter(([id])=>__ways().rects[id.split(' ')[0]]).map(([id,q])=>[id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]]);
-  const B=visibleRooms().filter(v=>!v.site).flatMap(v=>__boardsOn(v.id).map(q=>[v.id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]])),over=(what,own,q)=>{for(const[id,b]of B)if(id!==own&&hit(q,b))out.push(what+' lies on the board of '+id)};
+  const B=visibleRooms().filter(v=>!v.site).flatMap(v=>__boardsOn(v.id).map(q=>[v.id,[(q[0]*22-c.x)*c.s+L.left,(q[1]*22-c.y)*c.s+L.top,q[2]*22*c.s,q[3]*22*c.s]])),cut=id=>{const r=__ways().rects[id],x=(r[0]*22-c.x)*c.s,y=(r[1]*22-c.y)*c.s,w=r[2]*22*c.s,h=r[3]*22*c.s;return Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))<.6*w*h},over=(what,own,q,sign)=>{for(const[id,b]of B)if(id!==own&&hit(q,b)&&!(sign&&cut(id)))out.push(what+' lies on the board of '+id)};
   N.forEach(([id,q],i)=>{for(const[o,r]of N.slice(i+1))if(id.split(' ')[0]!==o.split(' ')[0]&&hit(q,r))out.push('the name of '+id+' lies on that of '+o);const r=__ways().rects[id.split(' ')[0]],x=(r[0]*22-c.x)*c.s,w=r[2]*22*c.s;if(x>-2&&x+w<innerWidth+2&&(q[0]<-1||q[0]+q[2]>innerWidth))out.push('the name of '+id+' runs off the screen');});
   for(const v of visibleRooms()){const w=__ways().says[v.id];if(!v.site&&/^s\\d/.test(v.id)&&w&&!/ lv\\d+$/.test(w))out.push('the name of '+v.id+' says no level');}
   for(const[id,q]of N)over('the name of '+id,id.split(' ')[0],q);for(const d of __dots().drawn){const R=d.r+d.ring;over('the dot of '+d.id,d.id,[(d.x-R-c.x)*c.s+L.left,(d.y-R-c.y)*c.s+L.top,2*R*c.s,2*R*c.s])}
-  on.forEach((b,i)=>{over(b.text,b.id,b.box);for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
+  on.forEach((b,i)=>{over(b.text,b.id,b.box,b.sign);for(const o of on.slice(i+1))if(hit(b.box,o.box))out.push(b.text+' lies on '+o.text);for(const[id,q]of N)if(hit(b.box,q))out.push(b.text+' lies on the name of '+id);
     if(b.box[0]<0||b.box[0]+b.box[2]>innerWidth)out.push(b.text+' runs off the screen');for(const dy of[-8,12,b.box[3]+7]){const e=document.elementFromPoint(b.box[0]+b.box[2]/2,b.box[1]+dy);if(!e||e.textContent!==b.text)out.push(b.text+' takes no tap at '+dy);}});return {out,n:on.length,b:B.length}}"""
 
 
@@ -462,13 +462,13 @@ async def story_first(browser, saves):
 
 
 async def narrow(browser, saves):
-    """On a small phone (360 by 640) and on the usual one: the first badge of a new game says "buy", and a tap on it brings the grading office and its orange tag into view (it did nothing, for the two minutes until a plot opened); and a plot the badge leads to always shows its price, the archive's too, which had no room for it."""
+    """On a small phone (360 by 640) and on the usual one: the first pointer of a new game, a sign for the grader with its price, brings the grading office into view with the dock open on that buy (it did nothing, for the two minutes until a plot opened); and a plot the badge leads to always shows its price, the archive's too, which had no room for it."""
     out = []; HALF = "(id)=>{const r=__lay[id],c=__g().cam,f=__free,x=(r.x*22-c.x)*c.s,y=(r.y*22-c.y)*c.s,w=r.w*22*c.s,h=r.h*22*c.s;return Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,f.bottom)-Math.max(y,f.top))/w/h}"
     for size in ((360, 640), (390, 844)):
         ctx, p, errors = await open_page(browser, None, '?river', size=size)
-        edge = await p.evaluate("()=>{const s=__g().s,e=document.getElementById('edge');s.c=s.c.add(40);s.st[0].res=2;for(let i=0;i<240&&e.classList.contains('hid');i++)__step(8,250);const t=e.classList.contains('hid')?'':e.textContent;e.click();__step(240,1000/60);return t}")
+        edge = await p.evaluate("()=>{const s=__g().s,e=document.getElementById('edge');s.c=s.c.add(40);s.st[0].res=2;const q=()=>[...document.querySelectorAll('.esign')].find(x=>getComputedStyle(x).visibility==='visible');for(let i=0;i<240&&e.classList.contains('hid')&&!q();i++)__step(8,250);const g=q(),t=g?g.textContent:e.classList.contains('hid')?'':e.textContent;(g||e).click();__step(120,1000/60);return [t,__dock().open&&__dock().tag.id]}")
         tags = await p.evaluate("()=>__boards().on.map(b=>b.id)"); seen = await p.evaluate(HALF, 'grading')
-        if 'buy' not in edge or seen < .5 or 'grading' not in tags: out.append(f'river, {size[0]} wide: a new game\'s first badge says {edge!r}; a tap on it shows {seen:.0%} of the grading office, and tags at {tags}')
+        if 'grader' not in edge[0] or '$' not in edge[0] or edge[1] != 'grading' or seen < .5: out.append(f'river, {size[0]} wide: a new game\'s first sign says {edge!r}; a tap on it shows {seen:.0%} of the grading office, and tags at {tags}')
         await ctx.close(); out += errors
         ctx, p, errors = await open_page(browser, saves[12], '?river', size=size)
         await p.evaluate("()=>{const s=__g().s;s.rooms.data=0;s.c=s.c.add(300);for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);lookRoom('data',20);__step(300,1000/60)}"); q = await p.evaluate("()=>__boards().on.filter(b=>b.id==='data'&&b.site).length"); seen = await p.evaluate(HALF, 'data')
@@ -505,21 +505,22 @@ async def narrow(browser, saves):
 
 async def badges(browser, saves):
     """Every badge of the first half hour on a small phone (360 by 640), tapped as a player would: the bench is left open after a round, nothing is put away first. Whatever it says, it brings the place it names into view;
-    "buy" and "build" end with that place's name and price, the dock or a sheet. (The first badge of a new game stood over the open bench, and the tag it led to lay under it; the archive's plot had no room for its price.)
-    And the taps of that half hour are counted: a lone agent out of sight is no errand."""
+    "buy" and "build" end with that place's name and price, the dock or a sheet, unless the advice has turned to something else meanwhile. A sign at the screen's edge is tapped too, and opens the dock on what it says. (The first badge of a new game stood over the open bench, and the tag it led to lay under it; the archive's plot had no room for its price.)
+    And the taps of that half hour are counted."""
     ctx, p, errors = await open_page(browser, None, '?river', bench=True, size=(360, 640)); q = {'done': False}
-    await p.evaluate("()=>{window.__B={n:0,bad:[],kinds:{},next:0,idle:0}}")
+    await p.evaluate("()=>{window.__B={n:0,bad:[],kinds:{},next:0,idle:0,turned:0}}")
     for _ in range(400):
         q = await p.evaluate('''()=>{const B=__B,E=document.getElementById('edge'),$=id=>document.getElementById(id),seen=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1,sheet=()=>$('modal').classList.contains('show'),t0=performance.now();
           for(let i=0;i<60&&__g().s.t<1800;i++){const g=__g(),s=g.s,r=g.round;
             const ev=document.querySelector('#evc.show button');if(ev){ev.click();__step(26,1000/60);continue}
             if(sheet()){if(__sheetOf()===null&&seen($('mOk')))$('mOk').click();else closeSheet();__step(26,1000/60);continue}
             if(__dock().open){if(!$('dkB').classList.contains('dark'))$('dkB').click();else $('dkX').click();__step(26,1000/60);continue}
-            if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>B.next){const id=__edge(),says=E.textContent,m=(s.t/60).toFixed(1),was=g.ui.open;B.next=s.t+12;B.n++;B.kinds[says.slice(1)]=(B.kinds[says.slice(1)]||0)+1;E.click();__step(110,1000/60);
+            if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>B.next){const id=__edge(),says=E.textContent,m=(s.t/60).toFixed(1),was=g.ui.open,led=__next()?.long;B.next=s.t+12;B.n++;B.kinds[says.slice(1)]=(B.kinds[says.slice(1)]||0)+1;E.click();__step(110,1000/60);
               const on=__boards().on.filter(b=>b.id===id&&b.text&&b.box[0]>=0&&b.box[0]+b.box[2]<=innerWidth),priced=on.some(b=>/\\$/.test(b.text))||__dock().open||sheet();
               const L=__lay[id],c=__g().cam,f=__free,x=L&&(L.x*22-c.x)*c.s,y=L&&(L.y*22-c.y)*c.s,w=L&&L.w*22*c.s,h=L&&L.h*22*c.s,part=L?Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,f.bottom)-Math.max(y,f.top))/w/h:1;
-              if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced)B.bad.push(says+' at minute '+m+', to '+id+(was?' with the bench open':'')+': no price, dock or sheet');else if(part<.5)B.bad.push(says+' at minute '+m+', to '+id+': '+Math.round(part*100)+'% of it in view');
+              if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced&&__next()?.long!==led)B.turned++;else if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced)B.bad.push(says+' at minute '+m+', to '+id+(was?' with the bench open':'')+': no price, dock or sheet');else if(part<.5)B.bad.push(says+' at minute '+m+', to '+id+': '+Math.round(part*100)+'% of it in view');
               if(__g().cam.user===1)$('zFit').click();continue}
+            const sg=document.querySelector('.esign');if(seen(sg)){const q=__dock().sign,says=sg.textContent;B.kinds.sign=(B.kinds.sign||0)+1;sg.click();__step(2,1000/60);if(!document.querySelector('#evc.show')&&(!__dock().open||q&&__dock().tag?.btn!==q.btn))B.bad.push('sign "'+says+'" at minute '+(s.t/60).toFixed(1)+' does not open the dock on it');__step(26,1000/60);continue}
             const tag=document.querySelector('.otag');if(seen(tag)&&!tag.classList.contains('dark')){tag.click();__step(26,1000/60);continue}
             const pt=[...document.querySelectorAll('.ptag.now')].find(seen);if(pt){pt.click();__step(20,1000/60);if($('siteBtn'))$('siteBtn').click();closeSheet();__step(120,1000/60);continue}
             if(g.ui.open&&r&&!r.done){(r.items[r.i].hack?$('bHack'):$('bReal'))?.click();__step(60,1000/60);continue}
@@ -527,10 +528,62 @@ async def badges(browser, saves):
             __step(16,250);if(performance.now()-t0>4000)break}
           return {done:__g().s.t>=1800,t:__g().s.t/60,...B}}''')
         if q['done']: break
-    await ctx.close(); print(f"  river, the badges of the first {q['t']:.0f} minutes on a small phone: {q['n']} taps, {q['kinds']}")
+    await ctx.close(); print(f"  river, the badges of the first {q['t']:.0f} minutes on a small phone: {q['n']} taps, {q['kinds']}, the advice turned on the way {q['turned']} times")
     if not q['done']: errors.append(f"river, the badges: only minute {q['t']:.0f} was reached")
+    if q['turned'] > 3: errors.append(f"river, the badges: {q['turned']} of {q['n']} led to a place where nothing was named any more; the advice may turn on the way now and then, not so often")
     if q['n'] < 5: errors.append(f"river, the badges: only {q['n']} were tapped, so this looked at nothing")
     return errors + ['river, a small phone: the badge ' + x for x in q['bad']]
+
+
+async def signs(browser, saves):
+    """The next step out of view (the founder, 25 Dec 2026) stands as a sign against the screen's edge, on both phones: the arrow points to the side it lies on, with its name and price, on no name, board, price or whole room; no "build" or "buy" badge and no tag speak
+    beside it. A tap opens the dock at once with that very buy, while the view goes there, and "Buy it" buys it, a plot too. Named again on the same side with the view at rest, it changes its words where it stands. What can't be paid for has no sign: the road's row says what is saved for, and nothing else."""
+    out, seen, sides = [], 0, set()
+    NOW = """()=>{const e=document.querySelector('.esign'),on=!!e&&getComputedStyle(e).visibility==='visible',r=on?e.getBoundingClientRect():null,E=document.getElementById('edge'),t=document.querySelector('.otag'),L=document.getElementById('lab').getBoundingClientRect(),c=__g().cam,q=__dock().sign,k=q&&__lay[q.id],b=__boards().on.filter(b=>!b.sign);
+      const rect=o=>[(o.x*22-c.x)*c.s+L.left,(o.y*22-c.y)*c.s+L.top,o.w*22*c.s,o.h*22*c.s],hit=(a,d)=>a[0]<d[0]+d[2]&&a[0]+a[2]>d[0]&&a[1]<d[1]+d[3]&&a[1]+a[3]>d[1],box=on&&[r.left,r.top,r.width,r.height],whole=o=>{const d=rect(o),w=Math.max(0,Math.min(d[0]+d[2],innerWidth)-Math.max(d[0],0))*Math.max(0,Math.min(d[1]+d[3],__free.bottom+L.top)-Math.max(d[1],__free.top+L.top));return w>=.6*d[2]*d[3]};
+      return {on,text:on?e.textContent:'',box,foot:__free.bottom+L.top,head:__free.top+L.top,wide:innerWidth,q,place:k&&rect(k),badge:E.classList.contains('hid')?'':E.textContent,tag:!!t&&getComputedStyle(t).visibility==='visible'&&!t.classList.contains('dark'),over:on?visibleRooms().filter(v=>v.id!==q?.id&&whole(__lay[v.id])&&hit(box,rect(__lay[v.id]))).map(v=>v.id):[],row:document.querySelector('#track .tl').textContent,rich:__g().s.c.toNumber()}}"""
+    for size in ((390, 844), (360, 640)):
+        for m in (8, 12, 25, 40):
+            ctx, p, errors = await open_page(browser, saves[m] if m in saves else golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip(), '?river', size=size); out += errors; what = f'river, the sign ({m} min, {size[0]} wide)'
+            if m >= 25: await p.evaluate("()=>{const s=__g().s;s.tier=Math.max(s.tier,3);s.graders+=40;s.gens+=9;s.chillers=(s.chillers||0)+9;s.data=1e9;s.licenses+=9;__step(30,1000/60)}")  # nothing short: the step is a room's or a plot's
+            for dx, dy in ((0, 0), (0, 260), (0, -900), (300, 200), (-250, 500), (0, 700)):
+                await p.evaluate("([x,y])=>{closeSheet();const c=__g().cam;if(x||y){c.user=1;c.ux=c.x=c.x+x;c.uy=c.y=c.y+y;}__step(160,1000/60)}", [dx, dy]); q = await p.evaluate(NOW)
+                if q['tag'] and q['on']: out.append(f'{what}: a tag and a sign together')
+                if not q['on']: continue
+                x, t, w, h = q['box']; side = '→' if '→' in q['text'] else q['text'][0]; seen += 1; sides.add(side); P = q['place']
+                if {'←': x > 8, '→': x + w < q['wide'] - 8, '↑': t > q['head'] + 12, '↓': t + h < q['foot'] - 4}.get(side, True): out.append(f"{what}: \"{q['text']}\" does not lie against its edge ({[round(v) for v in q['box']]})")
+                if {'←': P[0] > 0, '→': P[0] + P[2] < q['wide'], '↑': P[1] > q['head'], '↓': P[1] + P[3] < q['foot']}.get(side, True): out.append(f"{what}: \"{q['text']}\" points the wrong way ({[round(v) for v in P]})")
+                if '$' not in q['text'] or q['over']: out.append(f"{what}: \"{q['text']}\" has no price or lies on {q['over']}")
+                if any(k in q['badge'] for k in ('build', 'buy')): out.append(f"{what}: the badge {q['badge']!r} beside \"{q['text']}\"")
+                if q['row'].startswith('save'): out.append(f"{what}: the row says {q['row']!r} beside \"{q['text']}\"")
+                out += [f'{what}: {e}' for e in (await p.evaluate(BOARDS))['out'] if q['text'] in e]
+                await p.touchscreen.tap(x + w / 2, t + h / 2); await p.evaluate("()=>__step(2,1000/60)"); d = await p.evaluate("()=>[__dock().open,__dock().tag?.btn,document.getElementById('dkB')?.textContent,__g().s.c.toNumber()]")
+                if not d[0] or d[1] != q['q']['btn'] or 'Buy it' not in (d[2] or ''): out.append(f"{what}: a tap on \"{q['text']}\" does not open the dock on it at once ({d})")
+                else:
+                    await p.evaluate("()=>__step(80,1000/60)"); g = (await p.evaluate("id=>{const c=__g().cam,o=__lay[id],L=document.getElementById('lab').getBoundingClientRect(),d=document.getElementById('dock').getBoundingClientRect().top;return [(o.x*22-c.x)*c.s+L.left,(o.y*22-c.y)*c.s+L.top,o.w*22*c.s,o.h*22*c.s,d]}", q['q']['id']))
+                    if g[1] + g[3] > g[4] + 2 or g[1] < 0 or g[0] < -2 or g[0] + g[2] > size[0] + 2: out.append(f"{what}: the view does not go to {q['q']['id']} behind the dock ({[round(v) for v in g]})")
+                    was = await p.evaluate("()=>__spent()"); await p.evaluate("()=>{document.getElementById('dkB').click();__step(4,1000/60)}")
+                    if await p.evaluate("()=>__spent()") != was + 1: out.append(f"{what}: \"Buy it\" bought nothing for \"{q['text']}\"")
+                await p.evaluate("()=>{document.getElementById('dkX')?.click();closeSheet();__g().cam.user=0;__step(200,1000/60)}")
+            await ctx.close()
+    ctx, p, errors = await open_page(browser, saves[12], '?river', size=(360, 640)); out += errors; await p.evaluate("()=>{closeSheet();__step(160,1000/60)}")  # another price for the same plot, then nothing to pay with
+    a = await p.evaluate(NOW); b = await p.evaluate("(f)=>{const o=[];for(let i=0;i<20;i++){__step(6,1000/60);const q=eval(f)();o.push([q.on,q.box&&q.box[0],q.box&&q.box[1]])}return o}", NOW)
+    if not a['on'] or any(not o[0] or abs(o[1] - a['box'][0]) > 1 or abs(o[2] - a['box'][1]) > 1 for o in b): out.append(f"river, the sign: with the view at rest it does not stand still ({a['box']}, then {b[:4]})")
+    await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(0).add(20);__step(60,1000/60)}"); q = await p.evaluate(NOW)
+    if q['on'] or not q['row'].startswith('save') or '$' not in q['row']: out.append(f"river, the sign: with no money the row says {q['row']!r} and the sign {q['text']!r}")
+    await ctx.close(); ctx, p, errors = await open_page(browser, saves[60], '?river', size=(360, 640)); out += errors; wide = 0  # the longest words of every row that sells several at once, for the rooms below home on a small phone
+    rows = {'servers': ['racks', 'engineers', 'serverRoom'], 'power': ['gens', 'powerRoom'], 'data': ['curators', 'license', 'crawler', 'dataRoom'], 'cooling': ['chillers', 'recyc', 'coolRoom'], 's2': ['res', 'agents', 'desks'], 's3': ['res', 'agents', 'desks']}
+    said = await p.evaluate("()=>{closeSheet();__step(160,1000/60);return __signSays(10)}")
+    for rid, us in rows.items():
+        for u in us:
+            q = await p.evaluate("([id,more,name])=>{__signAs({id,name:__roomName(id),more,plot:false,btn:'u_x'});__step(40,1000/60);const e=document.querySelector('.esign'),r=__lay[id],c=__g().cam,y=(r.y*22-c.y)*c.s,h=r.h*22*c.s,x=(r.x*22-c.x)*c.s,w=r.w*22*c.s,gone=Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))<.45*w*h;return [gone,!!e&&getComputedStyle(e).visibility==='visible',e?e.offsetWidth:0,e?e.scrollWidth-e.clientWidth:0]}", [rid, said[u] + ' $88.8M', ''])
+            if q[0] and not q[1]: out.append(f"river, the sign: no place at 360 for \"{said[u]} $88.8M\" at {rid}")
+            if q[2] > 250 or q[3] > 0: out.append(f"river, the sign: \"{said[u]} $88.8M\" is {q[2]} px wide")
+            wide += q[0]
+    if wide < 8: out.append(f'river, the sign: only {wide} of the longest words were tried')
+    await ctx.close(); print(f'  river, the signs at the edge: {seen} looked at, pointing {sorted(sides)}')
+    if seen < 15 or len(sides) < 3: out.append(f'river, the signs: only {seen} were seen, pointing {sorted(sides)}, so this proves little')
+    return out
 
 
 async def pump(browser, saves):
@@ -860,11 +913,11 @@ async def badge(browser, saves):
         for js in ("g.s.rooms.data=g.s.rooms.break=0;g.s.data=0;g.s.c=g.s.c.add(1e6)", "g.s.data=g.s.licenses=g.s.crawlers=g.s.curators=0;g.s.gens+=9;g.s.chillers=(g.s.chillers||0)+9;g.s.tier=Math.max(g.s.tier,3);g.s.graders+=40", "g.s.data=0;g.s.racks+=6;g.s.gens+=4"):
             await p.evaluate("()=>{const g=__g();%s;for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);__step(200,1000/60)}" % js)
             q = await p.evaluate("""()=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),gone=id=>{const r=__lay[id],x=(r.x*22-c.x)*c.s+L.left,y=(r.y*22-c.y)*c.s,w=r.w*22*c.s,h=r.h*22*c.s;return Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))<.5*w*h};
-              const n=__next(),e=__edge(),slip=__boards().on.some(b=>b.edge),shown=!document.getElementById('edge').classList.contains('hid'),pay=visibleRooms().filter(v=>v.site&&gone(v.id)).map(v=>v.id);return {at:n&&n.btn==='siteBtn'&&!/^save/.test(n.long)&&visibleRooms().some(v=>v.id===n.at)&&gone(n.at)?n.at:null,e,slip,shown,pay}}""")
-            if q['slip'] and q['shown']: out.append(f'river, the badge ({m} min): it stands beside a slip at the edge')
+              const n=__next(),sg=__boards().on.find(b=>b.sign),e=sg?sg.id:__edge(),slip=__boards().on.some(b=>b.edge),shown=!document.getElementById('edge').classList.contains('hid'),pay=visibleRooms().filter(v=>v.site&&gone(v.id)).map(v=>v.id);return {at:n&&n.btn==='siteBtn'&&!/^save/.test(n.long)&&visibleRooms().some(v=>v.id===n.at)&&gone(n.at)?n.at:null,e,slip,shown,pay,sign:!!sg,says:document.getElementById('edge').textContent.slice(1)}}""")
+            if (q['slip'] or q['sign']) and q['shown'] and q['says'] != 'new' or q['slip'] and q['sign']: out.append(f'river, the badge ({m} min): {q['says']!r} beside a slip or a sign at the edge')
             if q['at'] and not q['slip']:
                 led += 1; other += len(q['pay']) > 1
-                if q['e'] != q['at']: out.append(f"river, the badge ({m} min): the line leads to {q['at']}, the badge to {q['e']}")
+                if q['e'] != q['at']: out.append(f"river, the badge ({m} min): the line leads to {q['at']}, the sign or the badge to {q['e']}")
         await ctx.close(); out += errors
     if not led or not other: out.append(f'river, the badge: the line led out of view {led} times, {other} with another plot there too, so the check proves little')
     return out
@@ -901,10 +954,18 @@ async def dock(browser, saves):
             if two != one: out.append(f"a second tap at once bought again after \"{b['says']}\"")
             buys += 1
         if buys < 2: out.append(f'only {buys} buys in a row, so the check proves little')
+        # a drumming thumb: ten taps a second for four seconds buy nothing that has not stood there for half a second
+        drum = await p.evaluate("()=>{const s=__g().s,o=[],B=document.getElementById('dkB'),N=document.getElementById('dkN');if(!__dock().open)document.querySelector('.otag,.esign').click();__step(2,1000/60);let was='',at=0;for(let i=0;i<240&&__dock().open;i++){s.c=s.c.max(1e12);const w=N.textContent+B.textContent;if(w!==was){was=w;at=i;}if(i%6===0){const n=__spent();B.click();if(__spent()>n)o.push(i-at);}__step(1,1000/60);}return o}")
+        if len(drum) < 3 or min(drum) < 28: out.append(f'a drumming thumb: bought after {drum} frames of the same words; 30 is half a second')
     await ctx.close(); ctx, p, more = await open_page(browser, saves[60], '?river'); errors += more; step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
     await step(120); a = await p.evaluate(look)
     if a['orange']:
-        await p.touchscreen.tap(*mid(a['orange'])); await step(60); await p.evaluate("()=>{__g().s.c=__g().s.c.mul(0).add(1);__eventDue()}"); await step(300); b = await p.evaluate(look)
+        await p.touchscreen.tap(*mid(a['orange'])); await step(60); await p.evaluate("()=>{__g().s.c=__g().s.c.mul(0).add(1)}"); await step(40); b = await p.evaluate(look)
+        if b['open']: out.append(f"it stays open on what can no longer be paid for ({b['says']!r})")
+        await step(240); a = await p.evaluate(look)  # the tag is dark now: opened from there the dock says when
+        if not a['orange'] or a['tag']['ok']: out.append(f"no dark tag without the money ({a['tag']})")
+        else: await p.touchscreen.tap(*mid(a['orange'])); await p.evaluate("()=>{__eventDue();for(let i=0;i<30;i++){__g().s.c=__g().s.c.mul(0).add(1);__step(10,1000/60)}}")  # the lab earns it back in five seconds
+        b = await p.evaluate(look)
         if not b['open'] or b['tag']['ok'] or 'Buy' in b['says'] or '$' not in b['says']: out.append(f"without the money the dock says {b['says']!r}")
         elif (was := await p.evaluate("()=>__spent()")) != (await p.touchscreen.tap(*mid(b['buy'])), await step(5), await p.evaluate("()=>__spent()"))[2]: out.append('without the money it bought')
         if b['card']: out.append('an event card opened over the dock')
@@ -945,15 +1006,30 @@ async def reasons(browser, saves):
 
 
 async def rests(browser, saves):
-    """What ends a run of buys, and what speaks after the first loop (the founder, 24 Dec 2026). A run that comes to a plot rests there: the dock closes and the plot is whole in view, for a few
+    """What ends a run of buys, and what speaks after the first loop (the founder, 24 and 25 Dec 2026). A run that comes to a plot that can be paid for turns to it, in the same dock, and "Buy it" builds it. If it is still being saved for the run rests there: the dock closes and the plot is whole in view, for a few
     seconds, with the hint line naming that plot or nothing, and then the view goes home. Once a room improves itself the tag says two things only: a shortage's advice, and a room that can be automated now."""
     out = []; save = golden.sh('node', 'src/sim/state.ts', '240', '--plot', '3', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
     mid = "e=>{const r=document.querySelector(e).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"; cam = lambda: p.evaluate("()=>[__g().cam.x,__g().cam.y]")
     at = "id=>{const c=__g().cam,L=__ways().rects[id],l=document.getElementById('lab').getBoundingClientRect(),b=document.getElementById('benchBtn')?.getBoundingClientRect().top||844;return L&&[(L[0]*22-c.x)*c.s,(L[1]*22-c.y)*c.s+l.top,((L[0]+L[2])*22-c.x)*c.s,((L[1]+L[3])*22-c.y)*c.s+l.top,l.top]}"
-    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); buys = 0
+    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); buys = 0; turned = None
     for _ in range(12):
         if not await p.evaluate("()=>__dock().open"): break
-        await p.evaluate("()=>{const s=__g().s;s.c=s.c.max(1e6)}"); await step(30); await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(90)
+        await p.evaluate("()=>{const s=__g().s;s.c=s.c.max(1e6)}"); await step(40)
+        if (d := await p.evaluate("()=>[__dock().step?.btn,__dock().step?.at,__dock().tag?.ok,document.getElementById('dkN').textContent]"))[0] == 'siteBtn':
+            if not d[2] or not d[3].startswith('Build'): out.append(f'the dock on a plot says {d}')
+            turned = d[1]; break
+        await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(90)
+    if not turned: out.append(f'after {buys} buys the run turned to no plot, so the check proves nothing')
+    else:
+        await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); await step(2)
+        if not await p.evaluate("id=>visibleRooms().some(v=>v.id===id&&!v.site)", turned): out.append(f'"Buy it" did not build {turned}')
+        await p.evaluate("()=>{document.getElementById('dkX').click();const s=__g().s;s.c=s.c.mul(0);__step(200,1000/60)}")
+    await ctx.close(); ctx, p, more = await open_page(browser, save, '?river'); errors += more; step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60)  # the same run, its money gone by the time a plot is next
+    for _ in range(12):
+        if not await p.evaluate("()=>__dock().open"): break
+        await p.evaluate("()=>{const s=__g().s,d=__dock();if(d.step.btn==='siteBtn')s.c=s.c.mul(0).add(1);else s.c=s.c.max(1e6)}"); await step(40)
+        if await p.evaluate("()=>__dock().open"): await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(40)
     n = await p.evaluate("()=>__next()"); box = await p.evaluate(at, n['at']) if n else None
     if not n or n['btn'] != 'siteBtn' or await p.evaluate("()=>__dock().open"): out.append(f'after {buys} buys the run came to no plot, so the check proves nothing ({n})')
     else:
@@ -1330,7 +1406,7 @@ def smoke(browser):
     async def told(name, f):
         t0 = time.monotonic(); out = await f; took = f'{time.monotonic() - t0:.0f} s'  # with the others at its side: what it costs its job
         print('\n'.join(out + [f'{name}: FAIL ({len(out)}, {took})']) if out else f'{name}: ok ({took})'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, the signs', signs(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

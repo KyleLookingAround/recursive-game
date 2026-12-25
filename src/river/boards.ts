@@ -14,13 +14,15 @@ import { AFTER, EDGE, benchCover, cam, free, inside, lookRoom, view } from '../u
 import { SLIPPED } from '../ui/dots.ts';
 import { wakeClose } from '../ui/waking.ts';
 import { BRIDGE, PANELS, RIVER, short } from './plan.ts';
+import type { Sign } from '../ui/tag.ts';
 import { newJudged, slips } from './slips.ts';
 import type { Slip } from './slips.ts';
 
 /** The orange tag: the buy the lab needs most (docs/design/PANELS.md, 5). Which one, its words and what a tap opens are the dock's (it sets `now` and `tap`); this file places it, lines its room and draws the cord.
  *  `ok`: there is money for it, so it is filled orange; else it is dark with a bar, `share` of the way there. Null: nothing worth a tag. A plot has its own price, orange once it can be paid, and takes no second tag. `text` may have two lines, the reason and the price, with a "\n" between. */
 export interface Tag { id: string; text: string; ok: boolean; share: number }
-export const TAG: { now: ((G: Derived) => Tag | null) | null; tap: ((id: string) => void) | null } = { now: null, tap: null };
+/** `sign`: the next step for the screen's edge, when its room or plot is out of view, and `open`: what a tap on it does. */
+export const TAG: { now: ((G: Derived) => Tag | null) | null; tap: ((id: string) => void) | null; sign: ((G: Derived) => Sign | null) | null; open: ((q: Sign) => void) | null } = { now: null, tap: null, sign: null, open: null };
 /** Inside a room: what is for sale there, each at the blueprint it will be (inside.ts). `at`: that blueprint's box, in tiles; `clear`: what it had better not cover, [x, y, w, h, how much that matters]. */
 export interface Ware { id: string; text: string; hot: boolean; picked: boolean; rich: boolean; slip?: boolean; at: [number, number, number, number]; clear: [number, number, number, number, number][]; tap: () => void }
 export const WARES: { now: ((G: Derived) => Ware[]) | null } = { now: null };
@@ -36,7 +38,7 @@ const show = (b: Board, at: Rect | null) => { const v = at ? 'visible' : 'hidden
 let thumbs: Rect[] = [];
 const thumb = (r: Rect): Rect => [r[0], r[1] - 10, r[2], r[3] + 20];
 /** The first of these corners where a box w wide lies whole in the free window and touches nothing in `full`, or null. */
-function lay(w: number, at: [number, number][], full: Rect[], h = H, tight = false): Rect | null { for (const [x0, y] of at) { const m = tight ? view.x : 0 /* into the page's margin */, r: Rect = [Math.max(4 - m, Math.min(view.w + m - w - 4, x0)), y, w, h]; if (y < free.top || y + h > free.bottom + 2 || Math.abs(r[0] - x0) > 60 || full.some(q => hit(r, q)) || thumbs.some(q => hit(tight ? r : thumb(r), q))) continue; full.push(r); thumbs.push(thumb(r)); return r; } return null; }
+function lay(w: number, at: [number, number][], full: Rect[], h = H, tight = false, m = tight ? view.x : 0 /* into the page's margin */): Rect | null { for (const [x0, y] of at) { const r: Rect = [Math.max(4 - m, Math.min(view.w + m - w - 4, x0)), y, w, h]; if (y < free.top || y + h > free.bottom + 2 || Math.abs(r[0] - x0) > 60 || full.some(q => hit(r, q)) || thumbs.some(q => hit(tight ? r : thumb(r), q))) continue; full.push(r); thumbs.push(thumb(r)); return r; } return null; }
 /** What a plot's tag says: its room, and its price, or when it can be paid or opens. */
 function price(id: string, G: Derived): [string, boolean] { const n = roomName(id), c = siteCost(id); if (siteWait(id) > 0) return [n + ' ' + opensIn(id), false]; if (s.c.gte(c)) return [n + ' $' + fmt(c), true]; const t = G.income.gt(0) ? s.c.neg().add(c).div(G.income).toNumber() : Infinity; return [n + ' $' + fmt(c) + (t < 60 ? ' in ' + Math.ceil(t) + ' s' : t < 3600 ? ' in ' + Math.ceil(t / 60) + ' min' : ''), false]; }
 /** Writes a slip out of view, with an arrow to the side its room lies on. */
@@ -50,13 +52,25 @@ function spots(g: Ware, w: number, [x, y, bw, bh]: Rect, more: [number, number][
 const widths: Record<string, number> = {}; let measured = 0;
 /** How wide these words are on this board, on one line or two: measured once, so that trying both costs no layout. */
 function wide(b: Board, text: string): number { const w = widths[text]; if (w) return w; if (++measured > 400) { measured = 0; for (const t in widths) delete widths[t]; } b.el.classList.toggle('two', text.includes('\n')); say(b, text); return widths[text] = b.w; }
+/** The next step's sign at the screen's edge (the founder and the coordinator, 25 Dec 2026): it lies against the edge it points to, at the height of what it points to, or down against the buttons for something
+ *  below. A run of buys on one side changes its words where it stands. On no name, price or board, and on no room, but for one the edge itself cuts in half, where nobody takes it for that room's; without such a place there is none, and the badge leads as it did. */
+let sign: Board | null = null, since = 0, held: { side: string; at: Rect; cam: string } | null = null;
+function noSign() { since = 0; held = null; if (sign) show(sign, null); }
+function signStep(q: Sign | null, rect: (id: string) => Rect, half: (r: Rect) => boolean, V: { id: string }[], full: Rect[], cut: Set<Rect>) {
+  if (!q || !V.some(v => v.id === q.id) || half(rect(q.id))) { noSign(); return; }
+  const now = performance.now(), r = rect(q.id), over = [-r[0], r[0] + r[2] - view.w, free.top - r[1], r[1] + r[3] - free.bottom], side = 'lrud'[over.indexOf(Math.max(...over))]!, b = sign ||= make('esign'); since ||= now;
+  b.id = q.id; b.el.onclick = () => { buzz(8); TAG.open?.(q); }; b.el.classList.toggle('plot', q.plot); say(b, (side === 'r' ? q.name + ' \u2192' : { l: '\u2190 ', u: '\u2191 ', d: '\u2193 ' }[side] + q.name) + '\n' + q.more);
+  const h = 40, x0 = 4 - view.x, x1 = view.w + view.x - 4 - b.w, y0 = free.top + 4, y1 = free.bottom - h, cx = Math.max(x0, Math.min(x1, r[0] + r[2] / 2 - b.w / 2)), cy = Math.max(y0, Math.min(y1, r[1] + r[3] / 2 - h / 2)), at: [number, number][] = [], key = [cam.x, cam.y, cam.s].map(v => v.toFixed(1)).join();
+  if (held && held.side === side && held.cam === key) at.push([side === 'r' ? x1 : held.at[0], held.at[1]]);
+  if (side === 'l' || side === 'r') for (let d = 0; d < y1 - y0; d += 8) for (const y of [cy - d, cy + d]) { if (y >= y0 && y <= y1) at.push([side === 'l' ? x0 : x1, y]); } else for (let d = 0; d < x1 - x0; d += 8) for (const x of [cx - d, cx + d]) if (x >= x0 && x <= x1) at.push([x, side === 'u' ? y0 : y1]);
+  const others = V.filter(v => v.id !== q.id).map(v => rect(v.id)), p = lay(b.w, at, [...full, ...others], h, false, view.x) || lay(b.w, at, [...full.filter(f => !cut.has(f)), ...others.filter(half)], h, false, view.x); held = p && { side, at: p, cam: key }; if (p && now - since < 400) { show(b, null); return; } /* a step that is only passing through shows nothing */ show(b, p); if (p) EDGE.said = true; }
 /** Once a frame, after the map. */
 function step(G: Derived) { const now = performance.now(), V = visibleRooms(), k = cam.s, X = (x: number) => (x * TS - cam.x) * k, Y = (y: number) => (y * TS - cam.y) * k, far = k * TS < 13 || NAMES.off;
   if (seen !== s || now - asked > 250 || now < asked) { asked = now; seen = s; list = slips(s, G, judged, i => roomName('s' + i)); SLIPPED.clear(); for (const q of list) SLIPPED.add(q.id); }
-  if (wakeClose()) { for (const id in boards) show(boards[id]!, null); if (tag) show(tag, null); if (edge) show(edge, null); EDGE.slip = false; NAMES.line = undefined; return; } // a robot is being woken, in the close view
-  thumbs = []; const full: Rect[] = [], used = new Set<string>(); for (const v of V) if (!v.site) for (const n of [v.id, v.id + ' (its second line)']) { const q = nameAt[n]; if (q) full.push([X(q[0]), Y(q[1]), q[2] * TS * k + 14, q[3] * TS * k]); }
-  if (BOARDS3.of) for (const v of V) if (!v.site) for (const q of BOARDS3.of(v.id)) full.push([X(q[0]), Y(q[1]), q[2] * TS * k, q[3] * TS * k]); // nor does anything lie on a room's board
+  if (wakeClose()) { for (const id in boards) show(boards[id]!, null); if (tag) show(tag, null); if (edge) show(edge, null); noSign(); EDGE.slip = EDGE.said = false; NAMES.line = undefined; return; } // a robot is being woken, in the close view
   const rect = (id: string): Rect => { const r = LAY[id]; return [X(r.x), Y(r.y), r.w * TS * k, r.h * TS * k]; }, half = (r: Rect) => Math.max(0, Math.min(r[0] + r[2], view.w) - Math.max(r[0], 0)) * Math.max(0, Math.min(r[1] + r[3], free.bottom) - Math.max(r[1], free.top)) >= .5 * r[2] * r[3];
+  thumbs = []; const cut = new Set<Rect>(), full: Rect[] = [], used = new Set<string>(); for (const v of V) if (!v.site) for (const n of [v.id, v.id + ' (its second line)']) { const q = nameAt[n]; if (q) full.push([X(q[0]), Y(q[1]), q[2] * TS * k + 14, q[3] * TS * k]); }
+  if (BOARDS3.of) for (const v of V) if (!v.site) for (const q of BOARDS3.of(v.id)) { const b: Rect = [X(q[0]), Y(q[1]), q[2] * TS * k, q[3] * TS * k]; full.push(b); if (!half(rect(v.id))) cut.add(b); } // nor does anything lie on a room's board
   const T = !inside.id && TAG.now?.(G) || null; /* inside a room its own prices say it (WARES) */ const one = short() && !!T && !far && V.some(v => v.id === T.id && !v.site) && half(rect(T.id)); // on a short phone the tag comes before the slips
   let away: Slip | null = null;
   for (const q of list) { const r = rect(q.id), n = nameAt[q.id]; if (inside.id ? q.id !== inside.id : !half(r)) { away ||= q; continue; } if (inside.id || one) continue; /* its dock says it */ if (far || !n) continue; const b = boards[q.id] ||= make('slip'); b.id = q.id; b.site = false; say(b, q.text); used.add(q.id); const x = X(n[0]), y = Y(n[1]), h = n[3] * TS * k; show(b, lay(b.w, [[x, y + h + GAP], [x, y - H - GAP], [x + n[2] * TS * k + 16, y + h - H]], full)); }
@@ -84,8 +98,10 @@ function step(G: Derived) { const now = performance.now(), V = visibleRooms(), k
     used.add('the machine'); const x = X(BRIDGE.x), y = Y(25.9); show(b, x < 0 || x > view.w ? null : lay(b.w, [[x - b.w / 2, y], [x + 24, y], [x - b.w - 24, y], [x - b.w / 2, y + 20]], full, 42)); }
   for (const id in boards) if (!used.has(id)) show(boards[id], null);
   // a room in trouble out of view: the same words at the side it lies on, one at a time
-  EDGE.slip = false; if (inside.id) { show(e, corner); return; } if (!away || one && tagged || NAMES.off || benchCover) { show(e, null); return; } const r = rect(away.id), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, side = edgeWords(e, away, r);
-  const y0 = Math.max(free.top + 4, Math.min(free.bottom - H - 6, cy - H / 2)), x = side === 'l' ? 4 : side === 'r' ? view.w - e.w - 4 : Math.max(4, Math.min(view.w - e.w - 4, cx - e.w / 2)), at: [number, number][] = []; for (let d = 0; d < free.bottom - free.top; d += 14) at.push([x, y0 - d], [x, y0 + d]); const p = lay(e.w, at, full); EDGE.slip = !!p; show(e, p); }
+  EDGE.slip = false; EDGE.said = tagged && !!T?.ok; if (inside.id) { show(e, corner); noSign(); return; }
+  const next = () => { if (far || NAMES.off || benchCover || machineOffered(s, true)) noSign(); else signStep(TAG.sign?.(G) || null, rect, half, V, full, cut); };
+  if (!away || one && tagged || NAMES.off || benchCover) { show(e, null); next(); return; } const r = rect(away.id), cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, side = edgeWords(e, away, r);
+  const y0 = Math.max(free.top + 4, Math.min(free.bottom - H - 6, cy - H / 2)), x = side === 'l' ? 4 : side === 'r' ? view.w - e.w - 4 : Math.max(4, Math.min(view.w - e.w - 4, cx - e.w / 2)), at: [number, number][] = []; for (let d = 0; d < free.bottom - free.top; d += 14) at.push([x, y0 - d], [x, y0 + d]); const p = lay(e.w, at, full); EDGE.slip = !!p; show(e, p); if (p) noSign(); else next(); }
 
 if (RIVER) { document.documentElement.classList.add('river'); /* for what the style sheet does on this map only */ AFTER.push(G => { try { step(G); } catch (e) { reportErr(e); } });
-  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __tag: (t: Tag | null) => { TAG.now = () => t; }, __boards: () => ({ slips: list, judged, on: [...Object.values(boards), edge!, tag!].filter(b => b && b.el.style.visibility !== 'hidden').map(b => { const q = b.el.getBoundingClientRect(); return { id: b.id, text: b.text, site: b.site, edge: b === edge, box: [q.left, q.top, q.width, q.height] }; }) }), __names: (on: boolean) => { NAMES.off = !on; } }); }
+  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __tag: (t: Tag | null) => { TAG.now = () => t; if (!t) TAG.sign = null; /* the next step says nothing: the badge speaks */ }, __boards: () => ({ slips: list, judged, on: [...Object.values(boards), edge!, tag!, sign!].filter(b => b && b.el.style.visibility !== 'hidden').map(b => { const q = b.el.getBoundingClientRect(); return { id: b.id, text: b.text, site: b.site, edge: b === edge, sign: b === sign, box: [q.left, q.top, q.width, q.height] }; }) }), __names: (on: boolean) => { NAMES.off = !on; } }); }
