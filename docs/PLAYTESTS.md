@@ -12,6 +12,7 @@ Three commands cover the repeatable jobs:
 | `npm run golden` | Builds and compares the golden screens with `tests/golden/` (report: `tests/out/golden.html`). `npm run golden -- --accept` takes the new renders, only for intended changes, after looking at them. Use the pinned browser for a fair comparison: `CHROME=$(tools/chrome.sh) npm run golden`. |
 | `python3 tools/phones.py 60` | Plays the river from a new game to that minute on three phones at once and lists what is cut off, too small to hit or covered, and prices or tags that were due and not shown. `--swap` runs the other densities. Needs a build. |
 | `python3 tools/pinch.py 60 today=dist/index.html "river=dist/index.html?river"` | Times a pinch in its parts: moving, held, and after the fingers lift. A quiet machine only. |
+| `python3 tools/playtest/nextstep.py --maps today,river --sizes 390,360 --pauses 0,2.5` | Follows only the game's own advice in the real page, with a reader's pause, and writes down the minutes, the taps and each switch to "save for". `node tools/playtest/switches.mts` and `node tools/playtest/playon.mts` play those moments on; `node tools/balance/linetrial.ts` tries other rules on twenty seeds without a page |
 | `python3 tools/playtest/cards.py` | Bench cards of tasks not yet in the game (Games, Robot hand), drawn at the bench's real size: every cheat at levels 0, 2 and 4, plain and revealed, at 390×844 in `tests/out/cards-shots/`, after an error check over every kind and level. |
 | `npm run balance` | The pacing check on seeds 1 to 3 against `docs/BALANCE.md`, then every scenario in `tools/balance/scenarios/` (EXPLOIT marks a failed guard). |
 
@@ -1657,12 +1658,59 @@ Three things cost it. The dock asked the window its width each time it was writt
 - **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
 - **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
 
-### Following the orange tag alone (25 Dec 2026, by script)
+### The advice and a player who pauses (25 Dec 2026, by script)
 
-`next_step` in `tests/ui_check.py` on the river: a player who presses only the tag, a plot's price, the badge and a trouble's slip. On three seeds the first room improves itself after 52 to 54 minutes; on today's map, following the "next:" line, after 54 to 55.
+A player who presses only what the "next:" line names (today's map) or what the orange tag, a price and the badge say (the river), in the real page. The minute at which the first room improves itself, seed by seed:
 
-- **It said 70 to 120 at first, and the game was not to blame.** The rows the line may name are looked over five times a second, on the screen's clock. The script let ten lab seconds pass and drew four frames, so the lab saw its rows late and saved up instead of buying. A script that skips time has to draw a quarter of a second after it.
-- The quiet badge for a lone agent costs nothing: with and without it the times were the same.
+| | Taps at once | Reads 2.5 s first |
+|---|---|---|
+| today, 390 | 55 56 55 55 54 | 84 93 71 83 118 |
+| today, 360 | not walked | 84 93 71 |
+| river, 390 | 51 51 51 52 51 | 82 82 79 81 85 |
+| river, 360 | 100 52 53 75 57 | 86 83 85 |
+
+- **The earlier note here was wrong.** It said 52 to 54 minutes and that the game was not to blame. That was a player who taps the instant a buy is named. One who reads first loses the buy: the money outgrows it, and the line goes over to "save for".
+- **Why.** The line names an upgrade only if it costs 15% of the purse (10% if nothing else does), and `offers()` drops what costs under 5% (30% in the first twenty minutes). Money comes faster than it is spent, so cheap agents and researchers fall under both and are never named. What the lab is short of is learning, not money: automations wait for it, and it comes from those same agents.
+- **The switch itself costs little.** `switches.mts` plays each one on with the buy and without: the goal moves by seconds, often the wrong way. It is all the buys never named after it that cost the half hour.
+
+**From one state, played on** (`playon.mts`; the walks today, 390, reading). Minute at which the first room improves itself if the player buys only automations and plots, then also whatever helps and costs under that share of the purse:
+
+| Seed, minute, purse | Named, price | Then said | Alone | 5% | 15% | 30% | Any |
+|---|---|---|---|---|---|---|---|
+| 1, 13.7, $329 | Mazes agent, $68 | save for Block towers, $80.0K | over 193 | 68 | 58 | 56 | 50 |
+| 1, 25.7, $8.7K | generator, $120 | save for Circuits, $3.20M | over 205 | 64 | 59 | 59 | 53 |
+| 1, 40.3, $265K | grader, $103 | save for Circuits, $3.20M | 175 | 67 | 66 | 63 | 57 |
+| 2, 13.5, $237 | Mazes agent, $58 | save for Block towers, $80.0K | over 193 | 68 | 58 | 54 | 50 |
+| 2, 25.4, $8.7K | Sorting researcher, $439 | save for Circuits, $3.20M | over 205 | 64 | 60 | 57 | 53 |
+| 2, 39.5, $277K | Arithmetic agent, $41.7K | save for Circuits, $3.20M | 152 | 66 | 65 | 64 | 58 |
+
+**Three trials of the rule** (none of them in the game; twenty seeds, without a page: `tools/balance/linetrial.ts`). Middle, and lowest to highest:
+
+| Reads 2.5 s | First loop, min | Within the hour | Taps 6 to 30 | Taps 30 to 60 |
+|---|---|---|---|---|
+| today's rule | 80 (50 to 119) | 9 of 20 | 72 (51 to 111) | 69 (29 to 80) |
+| learning, one room | 71 (53 to 102) | 10 of 20 | 100 (50 to 126) | 70 (41 to 99) |
+| learning, every room | 57 (52 to 109) | 11 of 20 | 83 (43 to 128) | 88 (45 to 121) |
+| no floor | 52 (48 to 55) | 20 of 20 | 149 (141 to 155) | 87 (75 to 101) |
+
+| Taps at once | First loop, min | Within the hour | Taps 6 to 30 | Taps 30 to 60 |
+|---|---|---|---|---|
+| today's rule | 53 (49 to 56) | 20 of 20 | 122 (114 to 134) | 86 (68 to 95) |
+| learning, one room | 54 (51 to 55) | 20 of 20 | 143 (117 to 155) | 81 (72 to 90) |
+| learning, every room | 53 (50 to 54) | 20 of 20 | 137 (118 to 149) | 83 (77 to 93) |
+| no floor | 48 (47 to 51) | 20 of 20 | 157 (145 to 170) | 82 (75 to 101) |
+
+*Learning*: the floor falls only for agents and researchers, of the room nearest its next automation, or of every room that has not learned enough for it. *No floor*: whatever helps is named, however cheap.
+
+- **Only taking the floor away altogether mends it.** Naming the learners alone leaves about half the twenty over the hour. What "no floor" buys more of beside them is racks, generators and robots (seed 2, minute 30 to 60: 7, 3 and 6, against 2, 1 and none), so those fall under the floor too, and the learners need them.
+- **The page says the same.** No floor, reading: today 52 50 50, river 390 54 51, river 360 54 52. Learning, one room, reading: today 87 57 55. Taking the 15% and 10% away but keeping the 5% and 30% in `offers()`: 73 93 75, no better than now.
+- **Taps.** From minute 30 to 60 about what today's rule asks at once (87 against 86 in the middle). From 6 to 30, about a quarter more than today's rule at once, and twice today's reader, who is told to wait. Agents are sold in fives from ten on already, in all of these.
+- **The cheats of Code repair are safe.** That room is not built by the first loop in any of the 160 runs, so none of its cards or cheats is met before it. Played on to the Machine by the sims' casual player: 9 or 10 of its cards in the middle, and three or more of its four cheats on 18 to 20 of 20 in every row. The real bars are `tools/balance/met.ts`'s.
+- **Caution.** The seeds hardly differ in what the lab offers; the pause is what moves the figures, and a small change in it can move one walk by twenty minutes. Compare rows, not single walks.
+
+The page's figures: `python3 tools/playtest/nextstep.py`. Its walks are the check's own (`next_step`, `next_tag`), which now also read before they tap, on both phones and both maps, and want the first loop within 62 minutes. **That check is red until the line is mended.** Don't loosen it.
+
+- A script that skips time has to draw a quarter of a second after it: the rows the line may name are looked over five times a second on the screen's clock. Without that the lab saves up instead of buying.
 
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 
