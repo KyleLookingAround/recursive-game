@@ -571,6 +571,16 @@ async def signs(browser, saves):
     if not a['on'] or any(not o[0] or abs(o[1] - a['box'][0]) > 1 or abs(o[2] - a['box'][1]) > 1 for o in b): out.append(f"river, the sign: with the view at rest it does not stand still ({a['box']}, then {b[:4]})")
     await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(0).add(20);__step(60,1000/60)}"); q = await p.evaluate(NOW)
     if q['on'] or not q['row'].startswith('save') or '$' not in q['row']: out.append(f"river, the sign: with no money the row says {q['row']!r} and the sign {q['text']!r}")
+    await ctx.close(); ctx, p, errors = await open_page(browser, saves[60], '?river', size=(360, 640)); out += errors; wide = 0  # the longest words of every row that sells several at once, for the rooms below home on a small phone
+    rows = {'servers': ['racks', 'engineers', 'serverRoom'], 'power': ['gens', 'powerRoom'], 'data': ['curators', 'license', 'crawler', 'dataRoom'], 'cooling': ['chillers', 'recyc', 'coolRoom'], 's2': ['res', 'agents', 'desks'], 's3': ['res', 'agents', 'desks']}
+    said = await p.evaluate("()=>{closeSheet();__step(160,1000/60);return __signSays(10)}")
+    for rid, us in rows.items():
+        for u in us:
+            q = await p.evaluate("([id,more,name])=>{__signAs({id,name:__roomName(id),more,plot:false,btn:'u_x'});__step(40,1000/60);const e=document.querySelector('.esign'),r=__lay[id],c=__g().cam,y=(r.y*22-c.y)*c.s,h=r.h*22*c.s,x=(r.x*22-c.x)*c.s,w=r.w*22*c.s,gone=Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,__free.bottom)-Math.max(y,__free.top))<.45*w*h;return [gone,!!e&&getComputedStyle(e).visibility==='visible',e?e.offsetWidth:0,e?e.scrollWidth-e.clientWidth:0]}", [rid, said[u] + ' $88.8M', ''])
+            if q[0] and not q[1]: out.append(f"river, the sign: no place at 360 for \"{said[u]} $88.8M\" at {rid}")
+            if q[2] > 250 or q[3] > 0: out.append(f"river, the sign: \"{said[u]} $88.8M\" is {q[2]} px wide")
+            wide += q[0]
+    if wide < 8: out.append(f'river, the sign: only {wide} of the longest words were tried')
     await ctx.close(); print(f'  river, the signs at the edge: {seen} looked at, pointing {sorted(sides)}')
     if seen < 15 or len(sides) < 3: out.append(f'river, the signs: only {seen} were seen, pointing {sorted(sides)}, so this proves little')
     return out

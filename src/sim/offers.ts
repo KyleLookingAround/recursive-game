@@ -1,7 +1,7 @@
 // What a room's sheet sells right now. The sheets (panels.ts) enable their buy buttons from offers(), and the map's dots
 // (dots.ts) show where it has anything, so a dot and the sheet it leads to can never disagree. Pure, no DOM.
 import { siteK } from '../data/rooms.ts';
-import { BUY, canAuto, canPress, cap, derive, shortages, weighed } from './logic.ts';
+import { BUY, canAuto, canPress, cap, derive, poolEmpty, rackFirst, shortages, weighed } from './logic.ts';
 import type { Derived, State, Station } from './logic.ts';
 
 /** The upgrade rows of each facility's sheet, and of every training room's, in order. */
@@ -42,13 +42,21 @@ export function helps(s: State, G: Derived, u: string, k?: number): boolean {
     case 'coolRoom': return water && s.chillers >= cap.chillers(s);
     default: return true;
   } }
+/** Whether a buy brings the lab anything now, whatever it costs: all the "next:" line asks of a row (the founder, 25 Dec 2026: "a crumb is a buy that brings nothing, not one that is cheap"). It is what a
+ *  shortage's hint names, or what helps(), less what the game says elsewhere adds nothing: a row that is idle(), desks with nobody left to hire, and a rack that would stand still until something else is
+ *  bought, which is then named in its place (rackFirst()). The dots ask more: see Offer.matters. */
+export function brings(s: State, at: Look, u: string, k?: number): boolean {
+  if (idle(at.G, u, k)) return false; if (at.eases.has(u)) return true;
+  if (u === 'desks' && poolEmpty(s)) return false;
+  const rack = helps(s, at.G, 'racks') ? at.rack ??= rackFirst(s) : ''; // only while the lab wants compute
+  return rack === u || (u !== 'racks' && helps(s, at.G, u, k)); }
 /** One thing for sale: the sheet's button for it (an upgrade or a hire 'u_racks', 'u_res@0'; automation 'aBtn';
  *  the Machine 'mBtn'), and whether it matters now: automation and the Machine always do, an upgrade
  *  when it helps() and is the first of its kind or costs mattersAt() of the money or more, or when it is what the hint for a shortage the lab has now names.
  *  `idle`: its own row says it adds nothing now, so it earns no dot. */
 export interface Offer { button: string; matters: boolean; idle?: boolean; }
 /** What offers() needs to know about the whole lab: read once, then asked about room after room. */
-export interface Look { G: Derived; eases: Set<string>; }
+export interface Look { G: Derived; eases: Set<string>; /** rackFirst(), once asked. */ rack?: string; }
 export const look = (s: State, G: Derived = derive(s)): Look =>
   ({ G, eases: new Set(shortages(s, G).flatMap(h => h.buy ? [h.buy] : [])) });
 

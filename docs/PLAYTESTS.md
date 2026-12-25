@@ -1614,6 +1614,25 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 
 Three things cost it. The dock asked the window its width each time it was written, four times a second, and the browser laid the whole page out on the spot to answer: that was the slowest 5%. The map was painted under the dock too, where nobody sees it. And the blueprint lay between pixels, so it was worked out anew at every frame. Not measured: a phone, night.
 
+### What the night costs a frame (25 Dec 2026)
+
+The river's home by day, the same page again, and at one in the morning; median / slowest 5% in ms, one browser, nothing else running, on this machine, which paints without a graphics chip.
+
+| | Day | Night | |
+|---|---|---|---|
+| 12 min, at rest | 2.8 / 4.5 | 5.4 / 9.0 | +93% / +100% |
+| 12 min, panning | 3.1 / 4.9 | 6.0 / 9.4 | +94% / +92% |
+| 60 min, at rest | 3.9 / 6.3 | 7.0 / 10.4 | not settled: +80% / +65% |
+| 60 min, panning | 4.3 / 6.7 | 6.9 / 10.6 | +61% / +58% |
+| 240 min, at rest | 7.2 / 11.1 | 10.2 / 15.2 | +42% / +37% |
+| 240 min, panning | 7.2 / 11.2 | 10.5 / 15.4 | +46% / +38% |
+
+- **OVER the bar against day, everywhere.** Not mended.
+- **The river did not bring it.** Today's map at minute 12 is 77% / 74% dearer at night too (not settled). Night against night, the river is cheaper at 240 (-14% / -9% at rest, -15% / -12% panning, settled); at 60 it read -7% / -2% and at 12 +6% / +12%, neither settled, so minute 12 is open.
+- **Where it goes** (parts switched off one at a time): laying the dark over the whole screen takes 2.1 to 2.6 ms of the 2.7 to 2.8, the lamps' light about 1.2. Without either, night is cheaper than day.
+- Both lay one picture over another with a blend a graphics chip does by itself, so a phone may hardly notice, or may. **Not known: a real phone.** That comes before any work on it.
+- `python3 tools/phone_test.py out.html` makes one page for that, everything in one file: a Start button, a minute of the river at 12 and 240 minutes by day and by night, still and moving, each twice in opposite orders, then three plain lines and one line of figures to copy. Where it is held back or shown in a frame it can't time, it says so and gives no number. Played here at the screen's own 60 a second it found nothing late to speak of, night included (at most 12 of 274 frames in a case, and under 2 in a hundred over a whole night): the cost above fits inside a frame on this machine. Slowed four times over, minute 12 fell from 28 pictures a second by day to 21 at night, lying still.
+
 ### Do the rooms spare taps? (24 Dec 2026)
 
 `tools/playtest/taps.py`: ten minutes from minute 25, the same shopping list bought by today's sheets and by going into the rooms. Buys are real presses; the way between them is counted. The bench is left alone.
@@ -1723,9 +1742,33 @@ A player who presses only what the "next:" line names (today's map) or what the 
 - **The cheats of Code repair are safe.** That room is not built by the first loop in any of the 160 runs, so none of its cards or cheats is met before it. Played on to the Machine by the sims' casual player: 9 or 10 of its cards in the middle, and three or more of its four cheats on 18 to 20 of 20 in every row. The real bars are `tools/balance/met.ts`'s.
 - **Caution.** The seeds hardly differ in what the lab offers; the pause is what moves the figures, and a small change in it can move one walk by twenty minutes. Compare rows, not single walks.
 
-The page's figures: `python3 tools/playtest/nextstep.py`. Its walks are the check's own (`next_step`, `next_tag`), which now also read before they tap, on both phones and both maps, and want the first loop within 62 minutes. **That check is red until the line is mended.** Don't loosen it.
+The page's figures: `python3 tools/playtest/nextstep.py`. Its walks are the check's own (`next_step`, `next_tag`), which now also read before they tap, on both phones and both maps, and want the first loop within 62 minutes. The line is mended since: the next section.
 
 - A script that skips time has to draw a quarter of a second after it: the rows the line may name are looked over five times a second on the screen's clock. Without that the lab saves up instead of buying.
+
+### The line names whatever helps (25 Dec 2026, by script)
+
+The founder: "A crumb is a buy that brings nothing, not one that is cheap." The line now names the dearest buy that brings the lab something, whatever its share of the purse (`brings()`; the rule is in `docs/DESIGN.md`). Which rooms show an orange dot has not changed. In the real page, seeds 1 to 10, middle (lowest to highest):
+
+| Before → now | Taps at once | Reads 2.5 s first |
+|---|---|---|
+| First loop, today's map, 390 | 54 (51 to 56) → 49 (48 to 52) | 83 (53 to 118) → 52 (49 to 54) |
+| the same, 360 | not walked → 49 (48 to 52) | not walked → 52 (49 to 54) |
+| First loop, river, 390 | 52 (50 to 99) → 52 (47 to 52) | 87 (70 to 90) → 53 (49 to 55) |
+| the same, 360 | not walked → 51 (49 to 53) | not walked → 54 (52 to 57) |
+| Taps 6 to 30 min, today's map | 137 → 154 | 58 → 147 |
+| Taps from 30 to the first loop | 68 → 60 | 63 → 67 |
+| Taps 6 to 30 min, river, badge and prices too | 133 → 170 | 59 → 157 |
+| the same on the 360 phone | not walked → 184 | not walked → 152 |
+
+- **From 30 to 60 minutes**, played on past the first loop without a page (seeds 1 to 40): 86 taps in the middle for the reader, 72 to 100, where 87 was today's rule at once.
+- **6 to 30 minutes stays near 150**, over the 122 to 130 asked for. AI agents are sold one by one until ten stand in a room. Selling them in fives sooner was tried, not built (`linetrial.ts --fives`; twenty seeds): from the fifth agent on 136 taps with the pause and 143 at once, from the first 122 and 127. The first loop comes at the same minute, and three or more of the cheats are met on 18 to 20 of 20.
+- **The small phone on the river is the busiest:** the reader makes 113 taps from minute 30 to the first loop there (87 to 135) against 80 on the wide one. Every room out of view costs a tap on the badge.
+- **Code repair's four cheats**, the line's player followed by the sims' casual one to the Machine. On 80 fresh seeds (41 to 120) the reader now meets 3.60 of them, one who tapped at once before the mend 3.59; all four on 54 and 50 of 80, three or more on 74 and 77; 9.5 and 9.2 of its cards, never under 7. What is missing is nearly always `tamper` (24 and 26 seeds), else `hard` (8 and 7). On seeds 1 to 40 it is 3.50 against 3.60, all four on 24 and 29, once with only 5 cards (seed 4). The slow reader of before met more, 3.80: he was half an hour longer on the way. `tools/balance/met.ts` is where it was (79, 71 and 7 of 80).
+- **What brings nothing** was asked of the game, not decided anew. New to the line are two things: a rack that would stand still gives way to what it needs first (an engineer, a slot, power), and desks are not named with nobody left to hire.
+- **The words are the button's:** racks, generators and hires sold several at a time had the name and price of one. They say "install 3 server racks" now, and the river's dock shows the price of all three.
+- **The check was wrong once.** The dock takes no tap for a third of a second after its words change. The river's walk tapped into that and called it a button that cannot be pressed (seed 3, minute 35; before the mend, seed 4, minute 82). It waits now.
+- **Guard:** `next_step` also fails if a reader comes more than ten minutes after the player who taps at once. On the rule before the mend it is red on every reader, on both maps and both phones (15 to 68 minutes behind).
 
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 

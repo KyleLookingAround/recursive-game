@@ -35,6 +35,15 @@ Minutes to reach the Machine and the ending (Omega), and how the run ends.
 | careless | 3 | 142 | 184 | fooled |
 <!-- pacing: end -->
 
+**Its players act at once.** They buy by rules of their own, the moment they can pay. A person reads first. For one who follows only the "next:" line and looks for 2.5 seconds before each tap, the first room that improves itself comes (in the page, today's map, seeds 1 to 10; the middle, lowest and highest):
+
+| | Taps at once | Reads first | Later by |
+|---|---|---|---|
+| until 25 Dec 2026 | 54 (51 to 56) | 83 (53 to 118) | 29 min |
+| now | 49 (48 to 52) | 52 (49 to 54) | 3 min |
+
+Nothing in the table above moved with it: the sims never read the line (`docs/PLAYTESTS.md`, "The line names whatever helps").
+
 ## Acts
 
 Minutes to the end of each act before the Machine, then the Machine, to one decimal. The acts are `docs/ideas/GROWTH.md`'s, and each end is defined once, in `ACTS` in `src/sim/acts.ts`:

@@ -1690,28 +1690,40 @@ def _seg_gap(q, a, b):
 
 # a tree, a lamp or a bench drawn over the people out of doors: what stands there is in the ground's picture, under them (the speed page's scattered props were in the game until 24 Dec 2026)
 STRAY = "()=>(window.__over3?__over3():[]).filter(([n,x,y])=>/^(tree|bush|post|bench)/.test(n)&&!Object.values(__lay).some(r=>x>r.x-1&&x<r.x+r.w+1&&y>r.y-1&&y<r.y+r.h+1))"
+# on the river a name lies on a dark plate over whoever stands there, so nobody can stand on it: of each name on the screen, with somebody or a cart at it, how much shows any other colour than the plate's, the letters' grey and the lab's orange
+NAMES_READ = """()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect(),q=document.getElementById('lc'),b=q.getBoundingClientRect(),k=q.width/b.width,f=__free,g=q.getContext('2d'),W=__ways(),L=[...__folk().map(p=>[p.x,p.y]),...__carts().map(p=>[(p[0]+4.7)/22,(p[1]+4.6)/22])],out=[];
+  for(const id in W.names){const[x,y,w,h]=W.names[id];if(!L.some(([a,d])=>a>x-.2&&a<x+w+.2&&d>y+.05&&d<y+h+.7))continue;const X=(x*22-c.x)*c.s,Y=(y*22-c.y)*c.s,w1=w*22*c.s,h1=h*22*c.s;if(X<0||X+w1>innerWidth||Y<Math.max(f.top,f.note)||Y+h1>f.bottom)continue;
+    const D=g.getImageData(Math.round((X+l.left-b.left+2)*k),Math.round((Y+l.top-b.top+2)*k),Math.round((w1-4)*k),Math.round((h1-4)*k)).data;let odd=0;for(let i=0;i<D.length;i+=4){const r=D[i],n=D[i+1],u=D[i+2];if(Math.max(r,n,u)>90&&Math.max(r,n,u)-Math.min(r,n,u)>28&&!(r>n*1.25&&n>u))odd++}out.push([id,+(odd/(D.length/4)).toFixed(3)])}return out}"""
+
+
 async def keeps_to_ways(browser, saves):
     """The owner (22 Dec 2026): paper carts and the power and water lines ran in zigzags across rooms. Everything follows
     the hallways and goes in at doors: in both looks, at 12 to 240 minutes, over 25 seconds of play, no person, run cart,
     data cart or utility line is in a wall, behind a room's back wall (the 3D look, where it rises a tile over the hallway),
     inside a room it is neither in nor going to, or in the pond; the pond's bench and seats are on its bank; and the 3D look's data carts are never nose to tail, nor on a
     paper cart that waits; and in the 3D look nothing that stands still stands on a room's name or the line under it.
+    (KNOWN NOT TO HOLD on today's map, and not asked there: WAYS never handed the names over, and with them it fails at 90, 200 and 240 minutes, for the paper carts waiting at the grading office stand on the names of
+    your office and Mazes. docs/ROADMAP.md: the first thing to mend if today's map stays. On the river names lie over people, and it is asked whether each can be read: NAMES_READ.)
     On the south grounds (23 Dec 2026) no power, water or fibre line runs over a word: a hall's plate, a building's name or the gauge under it,
     with the south grounds across the screen and from the whole campus.
     On the river the same of everybody and everything that moves, by each room's own outline and doors, and in the water for in the pond (river_where). It has no flat look, no south grounds and draws no line."""
     async def one(m, query):
-        out, seen, hauled = [], 0, 0
+        out, seen, hauled, read = [], 0, 0, 0
         p = await open_page(browser, None, saves[m], False, query=query)
         for f in range(150 if river() else 75):  # longer on the river, which has one look to go through, not two
             await p.step(20)
             stray = await p.ev(STRAY)
             if stray: out.append(f'keeps to ways: {m} min{query}: drawn over the people, where no such thing stands: {stray[:3]}'); break
+            if river() and f % 5 == 0:
+                L = await p.ev(NAMES_READ); read += len(L); over = [q for q in L if q[1] > .04]
+                if over: out.append(f'keeps to ways ({m} min, frame {f * 20}): somebody or something covers the name of {over}'); break
             w = await p.ev(WAYS); seen += len(w['folk']) + len(w['carts']) + len(w['lines']) + len(w['hauls']) + len(w['strolls']); hauled += len(w['hauls'])
             bad = off_the_ways(w)
             if bad:
                 out.append(f"keeps to ways ({m} min{', flat look' if query else ''}, frame {f * 20}): " + '; '.join(f'{b[0]} at {b[1]}, {b[2]} is {b[3]}' for b in bad[:4]))
                 if len(out) > 2: break
         if (not query) != bool(await p.ev("()=>__ways().look3")): out.append(f"keeps to ways ({m} min): the page opened in the wrong look for '{query}' (the 3D look is the default, ?flat the old one)")
+        if river() and m >= 90 and read < 20: out.append(f'keeps to ways ({m} min): only {read} names with somebody at them were looked at')
         if not query and m >= 90 and hauled < 20: out.append(f'keeps to ways ({m} min): only {hauled} data carts were seen out')
         if not query and m >= 200 and not river():
             for view, js in (('the south grounds across the screen', "()=>{const c=__g().cam;c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-25.6*22;c.uy=c.y=38.6*22-200/c.s}"), ('the whole campus', "()=>{__g().cam.user=0;document.getElementById('zFit').click()}")):
@@ -2486,17 +2498,23 @@ TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent
 
 # The advice is judged with a reader's pause as well as at once (next_step, next_tag). A player who taps the moment a buy is named catches it before the money outgrows it; one who reads for two and a half seconds
 # does not, and on 25 Dec 2026 the same advice took that player 70 to 118 minutes on today's map and 79 to 88 on the river, where the one who never pauses took 51 to 56 (docs/PLAYTESTS.md, "The advice and a player who pauses").
-# READ: that pause, in frames. SOON: minutes to the first room that improves itself, the slowest walk at once and a tenth more. It is the bar for the pause too: the advice has to suit a person, so it moves only if the game's own pacing does.
-READ, SOON, READERS = 150, 62, [(1, (390, 844)), (2, (360, 640)), (3, (360, 640))]
+# READ: that pause, in frames. SOON: minutes to the first room that improves itself, the slowest walk at once and a tenth more. It is the bar for the pause too: the advice has to suit a person, so it moves only if the game's own pacing does. BEHIND: how many minutes after the player who taps at once a reader may come.
+READ, SOON, BEHIND, READERS = 150, 62, 10, [(1, (390, 844)), (2, (360, 640)), (3, (360, 640))]
+
+
+def behind(at):
+    """The readers who come more than BEHIND minutes after the player who taps the same seed at once. `at`: the minute of each walk by (seed, the reader's width, or 0 at once)."""
+    return [f'next step (seed {seed}, reading, {wide} wide): the first room improves itself {t - at[seed, 0]:.1f} min after it does for one who taps at once; {BEHIND} is the most' for (seed, wide), t in at.items() if wide and t > at.get((seed, 0), t) + BEHIND]
 
 
 async def next_tag(browser):
     """next_step on the river, where the orange tag says the one thing to do next (a plot, its own price; out of view, a sign at the screen's edge, or the badge where there is no room for one). A player who presses only what is orange or what the badge says, on seeds 1 to 3: every tag
     opens the dock with that very buy, every buy whose money is there can be pressed, no step that can be paid for stays out of reach for a minute, and it reaches the first room that runs itself and then the first that improves itself
-    within SOON minutes, at once and with a reader's pause, on both phones. What the player does besides, and why:
+    within SOON minutes, at once and with a reader's pause, on both phones, the reader at most BEHIND minutes after the other. What the player does besides, and why:
     - an event's card gets its last answer, which costs nothing: it is what a card left alone does;
     - a tag, a price or the badge is pressed only while it can be seen and is lit: a dark tag is a price still being saved for;
     - a tag that names something else once it is tapped is let go once: what it named was settled in that moment. Twice is a fault;
+    - the dock's button takes no tap for half a second after its words change (LOCK in dock.ts): that is waited out, two seconds at most;
     - the badge and a trouble's slip are tapped at most every four seconds, the time the view takes to arrive;
     - after the badge, Fit is pressed if the view stayed where the badge led: home never moves by itself, and the next tag may be there;
     - while the dock stays open on a next buy that can be paid for, that is bought there, after the same pause, and its cross is tapped only when nothing is left to buy;
@@ -2519,7 +2537,7 @@ async def next_tag(browser):
         if(n&&n.rich&&n.btn&&n.at){W.lost+=1.2;if(W.lost>60){bad.push('for a minute at '+min()+' "'+n.long+'" could be paid for, and neither a tag, a price nor the badge led to it');W.lost=0}}else W.lost=0;
         if(n&&n.rich){__step(70,1000/60);if(W.lost)continue}__adv(10);__step(16,1000/60) /* the rows it may name are looked over five times a second, on the screen's clock */;} /* what can be paid for is looked for at once, as a player does, while the badge takes its moment to show: ten seconds later the money has outgrown the small buys, and the lab saves instead */
       return {bad,names,...W,t:s.t,auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),done:s.t>=limit}}"""
-    out, mins = [], []
+    out, mins, at = [], [], {}
     async def walk(seed, size=(390, 844), wait=0):
         p = await open_page(browser, None, None, False, seed=seed, size=size); where, seen = f"next step (seed {seed}{f', reading, {size[0]} wide' if wait else ''})", []
         await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click();__step(20,1000/60)}")
@@ -2528,6 +2546,7 @@ async def next_tag(browser):
             if r['loop'] or r['done'] or len(out) > 8: break
         if not r['loop']: out.append(f"{where}: following the tag alone, no room improves itself by {r['t'] / 60:.0f} min ({seen[-4:]})")
         elif r['t'] > SOON * 60: out.append(f"{where}: following the tag alone, the first room improves itself after {r['t'] / 60:.1f} min; {SOON} is the most")
+        at[seed, size[0] if wait else 0] = r['t'] / 60
         mins.append(f"seed {seed}{f' reading, {size[0]}' if wait else ''}: runs itself {r['auto'] / 60:.1f}, improves itself {r['t'] / 60:.1f} min, {r['taps']} taps ({r['mid']} from 30 to 60 min)" if r['auto'] is not None else f'seed {seed}: never automated')
         if seed == 1 and not wait:
             for want in ('hire a researcher', 'server room', 'server rack', 'automate'):
@@ -2535,7 +2554,7 @@ async def next_tag(browser):
             await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
             if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
         await p.ctx.close()
-    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)), *(walk(seed, size, READ) for seed, size in READERS))
+    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)), *(walk(seed, size, READ) for seed, size in READERS)); out += behind(at)
     print('ui next step ' + '; '.join(sorted(mins)) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 
@@ -2548,7 +2567,7 @@ async def next_step(browser, saves):
     is all the player does, and it reaches the first room that runs itself and then the first that improves itself.
     No shortage hint speaks over the line, and after that the row names the road's next stage. The same line, followed
     from the start by a player who reads each step for two and a half seconds first, on both phones, gets there within
-    SOON minutes too."""
+    SOON minutes too, and at most BEHIND minutes after the one who taps at once."""
     if river(): return await next_tag(browser)  # there the orange tag names the step
     REAL = 15 * 60  # lab seconds walked with real frames between taps
     FOLLOW = """([limit,wait])=>{const s=__g().s,bad=[],min=()=>(s.t/60).toFixed(1);let taps=0,mid=0,guard=0;
@@ -2564,7 +2583,7 @@ async def next_step(browser, saves):
         if(b&&now.rich)bad.push('at '+min()+' min "'+n.long+'" is named and the money is there, but its button cannot be pressed');
         closeSheet();__adv(10);__step(1,1000/60);}
       return {taps,mid,bad}}"""
-    out, mins = [], []
+    out, mins, at = [], [], {}
     info = "()=>{const g=__g(),s=g.s,to=document.getElementById('toast');return {n:__next(),label:document.querySelector('#track .tl').textContent,toast:to.classList.contains('show')?to.textContent:'',short:__shortMsgs(),auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),t:s.t}}"
     shown = "(id)=>{const b=document.getElementById(id);return !!b&&b.getClientRects().length>0&&!b.closest('.hid')}"
     async def walk(seed):
@@ -2608,6 +2627,7 @@ async def next_step(browser, saves):
         if not b['loop']: out.append(f"{where}: following the line alone, no room improves itself by {b['t'] / 60:.0f} min ({seen[-4:]})")
         elif b['n'] or not b['label'].startswith('→ '): out.append(f"{where}: with a room improving itself the row should name the road's next stage ({b['label']!r})")
         if b['loop'] and b['t'] > SOON * 60: out.append(f"{where}: following the line alone, the first room improves itself after {b['t'] / 60:.1f} min; {SOON} is the most")
+        at[seed, 0] = b['t'] / 60
         mins.append(f"seed {seed}: runs itself {b['auto'] / 60:.1f}, improves itself {b['t'] / 60:.1f} min, {taps} taps ({r['mid']} from 30 to 60 min)" if b['auto'] is not None else f'seed {seed}: never automated')
         if seed == 1:
             for want in ('hire a researcher', 'server room', 'server rack', 'automate'):
@@ -2620,8 +2640,9 @@ async def next_step(browser, saves):
         await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click();__step(20,1000/60);const h=document.getElementById('bench');if(!h.classList.contains('hid'))document.getElementById('bhd').click()}")
         r = await p.ev(FOLLOW, [120 * 60, READ]); b = await p.ev(info); out.extend(f'{where}: {m}' for m in r['bad'])
         if not b['loop'] or b['t'] > SOON * 60: out.append(f"{where}: following the line alone, {'the first room improves itself after' if b['loop'] else 'no room improves itself by'} {b['t'] / 60:.1f} min; {SOON} is the most")
+        at[seed, size[0]] = b['t'] / 60
         mins.append(f"seed {seed} reading, {size[0]}: {'improves itself' if b['loop'] else 'nothing improves itself by'} {b['t'] / 60:.1f} min, {r['taps']} taps"); await p.ctx.close()
-    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)), *(reader(seed, size) for seed, size in READERS))
+    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)), *(reader(seed, size) for seed, size in READERS)); out += behind(at)
     print('ui next step ' + '; '.join(sorted(mins)) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
     return out
 

@@ -35,8 +35,10 @@ export function tagOf(st: Step | null, cost: Decimal | null, G: Derived): Tag | 
   return { id: st.at, text: w + '\n$' + fmt(cost) + (ok ? '' : inTime(left)), ok, share: ok ? 1 : Math.max(0, Math.min(1, s.c.div(cost).toNumber())), btn: st.btn }; }
 /** The next step as a sign for the screen's edge, when it lies out of view: what it is, in the adviser's own words (a plot: its name), and its price; a room's buy has its room on a line of its own ("Block towers", "deploy an AI agent $166K"), which is narrow enough for a small phone. Only what can be paid for now: what is saved for stands beside the road's marks (panels.ts). */
 export interface Sign { id: string; name: string; more: string; plot: boolean; btn: string }
+/** What a room's buy says under the room's name: its room is not named twice ("expand the grading office 5 times"). */
+export const under = (does: string) => does.replace(/^expand the .*?( \d+ times)?$/, 'expand it$1');
 export function signOf(st: Step | null, cost: Decimal | null): Sign | null {
   if (!st?.btn || st.need != null || !cost || s.c.lt(cost) || NEVER.includes(st.at) || st.long.startsWith('save for')) return null; const plot = st.btn === 'siteBtn', [w, does] = st.long.split(', $')[0]!.split(': ') as [string, string?], price = '$' + fmt(cost);
-  return { id: st.at, name: plot ? roomName(st.at) : w[0]!.toUpperCase() + w.slice(1), more: does && !plot ? does + ' ' + price : price, plot, btn: st.btn }; }
+  return { id: st.at, name: plot ? roomName(st.at) : w[0]!.toUpperCase() + w.slice(1), more: does && !plot ? under(does) + ' ' + price : price, plot, btn: st.btn }; }
 /** Every reason that can stand at room `id`, for the check that each finds its place on the map. */
 export const wordsAt = (id: string): string[] => (siteK(id) >= 0 ? [...WHY_AUTO, ...STATION_UPS.map(u => WHY[u]!)] : NEVER.includes(id) ? [] : (ROOMUPS[id] || []).map(u => WHY[u]!)).map(w => w.replace('{room}', roomName(id)));

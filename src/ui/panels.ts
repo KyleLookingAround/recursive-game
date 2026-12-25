@@ -1,11 +1,11 @@
 // Sheets (room, training room, construction site), the upgrade rows, reveals and hints, and the HUD (gauges, track, chips).
-import { AUTO, judgedShare, OPEN_AFTER, BUY, FIVES, nextHint, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, fmtBeside, MORALE, ROOM_DEFS, TIRED, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
+import { AUTO, judgedShare, OPEN_AFTER, BUY, nextHint, ERAS, ACT, TERM_ACT, MACHINE_COST, MACHINE_NEED, MACHINE_EARLY, machineRooms, machineToBuild, machineToLoop, ROLE_ORDER, RSI, rsiMax, ROOMS, TIERS, autoCost, autoOpen, build, buildMachine, complete, pastOf, PAST_NAME, buildRoom, built, buyMany, bulk, canBuild, canRoom, cap, clamp, derive, doAuto, FAKE, fmt, fmtBeside, MORALE, ROOM_DEFS, TIRED, realNow, record, recordWhy, roles, runShare, siteOpen, staff, talent } from '../sim/logic.ts';
 import { RIVER } from '../river/plan.ts';
 import { tagOf } from './tag.ts';
 import type { Derived, Press, Role, Station, StationDerived } from '../sim/logic.ts';
 import { D, toNum } from '../sim/num.ts';
 import type { Decimal } from '../sim/num.ts';
-import { ROOMUPS, STATION_UPS, keyOf, look, offers, first, shownUps as rowsShown } from '../sim/offers.ts';
+import { ROOMUPS, STATION_UPS, keyOf, look, offers, brings, shownUps as rowsShown } from '../sim/offers.ts';
 import * as logic from '../sim/logic.ts';
 import { JOB_K, askOf, examWaits, exams, roundLit } from '../sim/exam.ts';
 /* Hooks the rules stream is adding (docs/streams/balance.md, R1 to R3). Read defensively, so the page works
@@ -313,49 +313,51 @@ export const besidePlot=(m: string)=>{const at=RIVER?(setStepWays as Ways).plot?
 const roomIn=(m: string)=>(setStepWays as Ways).named?.(m)??null,goTo=(id: string)=>{const g=(setStepWays as Ways).go;if(g)g(id);if(id==='office'){if(!ui.open)openBench();return;}
   const k=siteK(id),has=!!sheet&&(isBuilt(id)?(k>=0?sheet.type==='st'&&sheet.k===k:sheet.type==='room'&&sheet.id===id):sheet.type==='site'&&sheet.id===id);
   if(!has){if(isBuilt(id))openRoom(id);else openSite(id);}} // the map looks at the place and opens its sheet; where it could not (not drawn yet, or still going up), the sheet opens all the same: the words always land on their button;
-export function earlyStep(G: Derived): Step {const x=s.st[0],p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),none=null as unknown as Station;
+export function earlyStep(G: Derived): Step {const x=s.st[0],p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c);
   const near=(c: ReturnType<typeof BUY.res.cost>)=>s.c.add(G.income.mul(60)).gte(c); // never a buy a minute's income won't reach while a nearer step exists
-  const hire=(why: string): Step=>BUY.res.ok(s,x)&&near(BUY.res.cost(s,x))?{long:'hire another researcher'+p(BUY.res.cost(s,x))+' ('+x.res+' of '+cap.res(x)+')',short:'hire',at:'s0',btn:'u_res@0'}
+  const press=(u: string,k: number | undefined,one: string)=>{const by=bulk(s,u,k,G);return (by.n>1?MANY[u](by.n):one)+p(by.cost);}; // all that one press buys
+  const hire=(why: string): Step=>BUY.res.ok(s,x)&&near(BUY.res.cost(s,x))?{long:press('res',0,'hire another researcher')+' ('+x.res+' of '+cap.res(x)+')',short:'hire',at:'s0',btn:'u_res@0'}
     :s.rv.ups['desks@0']&&BUY.desks.ok(s,x)&&near(BUY.desks.cost(s,x))?{long:'expand Mazes'+p(BUY.desks.cost(s,x))+': 2 more desks',short:'expand Mazes',at:'s0',btn:'u_desks@0'}:{long:why,short:'train Mazes',at:'s0'};
   {const sh=shortStep(G);if(sh)return sh;}
   if(!s.rv.money)return {long:'call the cards on the bench',short:'the bench',at:'office',btn:'bReal'};
-  if(!x.res)return {long:'hire a researcher'+p(BUY.res.cost(s,x)),short:'hire',at:'s0',btn:'u_res@0'};
-  if(s.rv.graders&&!s.graders)return {long:'hire a grader'+p(BUY.graders.cost(s,none)),short:'a grader',at:'grading',btn:'u_graders'};
+  if(!x.res)return {long:press('res',0,'hire a researcher'),short:'hire',at:'s0',btn:'u_res@0'};
+  if(s.rv.graders&&!s.graders)return {long:press('graders',undefined,'hire a grader'),short:'a grader',at:'grading',btn:'u_graders'};
   if(!s.rooms.servers){const need=15; // ROOMS.servers.need: Mazes at 15, then its plot's turn to open
     return siteOpen(s,'servers')?{long:'build the server room'+p(siteCost('servers')),short:'server room',at:'servers',btn:'siteBtn'}:x.T.lt(need)?{...hire('Mazes must reach '+need+': now '+fmt(x.T)),need}:(w=>({...hire(''),...(hire('').btn?{}:{long:'server room\'s plot opens '+(w>1?'in about '+clock(w):'in a moment'),short:'server room',at:'s0'})}))(logic.REVEAL_GAP-(s.t-(typeof s.rv.last==='number'?s.rv.last:-1e9)));}
-  if(!s.racks)return {long:'install a server rack'+p(BUY.racks.cost(s,none)),short:'a rack',at:'servers',btn:'u_racks'};
+  if(!s.racks)return {long:press('racks',undefined,'install a server rack'),short:'a rack',at:'servers',btn:'u_racks'};
   const need=AUTO[0].T;if(x.T.lt(need))return {...hire('Mazes must reach '+fmt(need)+': now '+fmt(x.T)),need};
   return autoOpen(s,x)?{long:'automate Mazes\' work'+p(autoCost(x)),short:'automate',at:'s0',btn:'aBtn'}:{long:'spare compute for Mazes: a rack or an engineer',short:'compute',at:'servers'};}
-/** The line's calm: how many seconds of income it will wait for an automation or a plot before naming a smaller buy, and the share of the
- *  money a row must cost to be named (a first of its kind always may). */
-const LINE={save:90,share:.15,small:.1};let held='';
+/** The line's calm: how many seconds of income it will wait for an automation or a plot before naming a smaller buy. */
+const LINE={save:90};let held='';
 /** Whether the road's row names a buy: from the first minute until a room improves itself. */
 const lineOn=()=>!s.ended&&!s.machine&&!s.st.some(x=>x.built&&x.auto>=3);
 /** The step once a room runs itself, until one improves itself. It is read from what the map shows: a shortage's advice (the hint's own
- *  words), an automation that can be pressed, a plot for sale, then the cheapest row the room's dot is lit for (offers.ts). With
+ *  words), an automation that can be pressed, a plot for sale, then the dearest row that brings the lab anything (brings(), offers.ts), however small beside the money. With
  *  nothing in reach it names the nearest of those to save for, with its price; the tap always lands on that button. */
-/** A row as the line names it: what a press buys and its price. Fives say so, since the line may be waiting for all five. */
-function priced(u: string,k: number | undefined,G: Derived){const by=bulk(s,u,k,G),nm=BUY[u].name,n=typeof nm==='function'?nm(s):nm;return {c:FIVES.items.includes(u)?by.cost:logic.costOf(s,u,k),n:by.n>1&&FIVES.items.includes(u)?FIVE_SAYS[u](by.n):n[0].toLowerCase()+n.slice(1)};}
-const FIVE_SAYS: Record<string,(n: number)=>string>={agents:n=>'deploy '+n+' AI agents',bots:n=>n+' automated graders'};
+/** A row as the line names it: what one press of its button buys, all of it, and the price of that. */
+function priced(u: string,k: number | undefined,G: Derived){const by=bulk(s,u,k,G),nm=BUY[u].name,n=typeof nm==='function'?nm(s):nm;return {c:by.cost,n:by.n>1?MANY[u](by.n):n[0].toLowerCase()+n.slice(1)};}
+/** The same for a press that buys several (bulk(): fives, tens and what is left of a ten), for every row that sells so. */
+export const MANY: Record<string,(n: number)=>string>={res:n=>'hire '+n+' researchers',agents:n=>'deploy '+n+' AI agents',desks:n=>'expand the room '+n+' times',graders:n=>'hire '+n+' graders',bots:n=>n+' automated graders',
+  racks:n=>'install '+n+' server racks',engineers:n=>'hire '+n+' engineers',gens:n=>'add '+n+' generators',chillers:n=>'install '+n+' chillers',recyc:n=>'add '+n+' water loops',curators:n=>'hire '+n+' data curators',license:n=>'license '+n+' datasets',crawler:n=>'run '+n+' web crawlers',
+  ...Object.fromEntries(Object.entries({gradingRoom:'grading office',serverRoom:'server room',powerRoom:'power room',dataRoom:'archive',coolRoom:'cooling plant'}).map(([u,r])=>[u,(n: number)=>'expand the '+r+' '+n+' times']))};
 const autoStep=(x: Station): Step=>{const n=TK[x.k].name,c='$'+fmt(autoCost(x));return {long:'automate '+n+'\'s '+AUTO[x.auto].job.toLowerCase()+', '+c,short:'automate '+n+' '+c,at:siteId(x.k),btn:'aBtn'};};
 /** The cheapest room whose next automation step can be pressed now. */
 const autoNow=(): Station | undefined=>built(s).filter(x=>autoOpen(s,x)&&logic.canAuto(s,x.k)).sort((a,b)=>autoCost(a)-autoCost(b))[0];
 function laterStep(G: Derived): Step {const p=(c: Parameters<typeof fmt>[0])=>', $'+fmt(c),low=(n: string)=>n[0].toLowerCase()+n.slice(1),num=(c: Parameters<typeof toNum>[0])=>toNum(c);
   const sh=shortStep(G);if(sh)return sh;
-  type C={step: Step;cost: number;ok: boolean;rank: number;first?: boolean};const cs: C[]=[];
+  type C={step: Step;cost: number;ok: boolean;rank: number};const cs: C[]=[];
   for(const x of built(s))if(autoOpen(s,x)){const c=autoCost(x);cs.push({cost:c,ok:logic.canAuto(s,x.k),rank:0,step:autoStep(x)});}
   for(const id of [...s.st.map((_,k)=>siteId(k)),...Object.keys(ROOMS)])if(!isBuilt(id)&&siteOpen(s,id)){const c=num(siteCost(id)),n=roomName(id);cs.push({cost:c,ok:s.c.gte(c),rank:1,step:{long:'build '+(siteK(id)>=0?n:'the '+low(n))+p(c),short:'build '+n+' $'+fmt(c),at:id,btn:'siteBtn'}});}
-  const L=look(s,G);for(const id of [...built(s).map(x=>siteId(x.k)),...Object.keys(ROOMS).filter(r=>s.rooms[r])])for(const o of offers(s,id,L))if(o.matters&&o.button.startsWith('u_')){const [u,ks]=o.button.slice(2).split('@'),k=ks==null?undefined:+ks,{c,n}=priced(u,k,G);
-    cs.push({cost:num(c),ok:true,rank:2,first:first(s,u,k),step:{long:roomName(id)+': '+n+p(c),short:n+' $'+fmt(c),at:id,btn:o.button}});}
+  const L=look(s,G);for(const id of [...built(s).map(x=>siteId(x.k)),...Object.keys(ROOMS).filter(r=>s.rooms[r])])for(const o of offers(s,id,L))if(o.button.startsWith('u_')){const [u,ks]=o.button.slice(2).split('@'),k=ks==null?undefined:+ks;if(!brings(s,L,u,k))continue;const {c,n}=priced(u,k,G);
+    cs.push({cost:num(c),ok:true,rank:2,step:{long:roomName(id)+': '+n+p(c),short:n+' $'+fmt(c),at:id,btn:o.button}});}
   // a calm line (the founder, 23 Dec 2026): an automation that can be pressed always speaks; otherwise the line keeps to what it named until that is bought.
   // A new choice is a plot that can be paid for, else saving for an automation or plot that LINE.save seconds of income will reach, else the
-  // dearest row that matters and is a real share of the money (or the first of its kind), else saving for the nearest automation or plot
+  // dearest row that brings anything, whatever its share of the money (the founder, 25 Dec 2026: under a floor of 15% of it, the agents a room learns from were never named to one who pauses), else saving for the nearest automation or plot
   const save=(c: C): Step=>({...c.step,long:'save for: '+c.step.long,short:'save: '+c.step.short.replace(/^(automate|build) /,'')}),key=(c: C)=>c.step.at+'|'+c.step.btn+'|'+c.cost; // its price is part of what was named: once bought, the next one is a new choice
   const auto=cs.filter(c=>c.ok&&c.rank===0).sort((a,b)=>a.cost-b.cost)[0];if(auto){held='';return auto.step;}
   const kept=cs.find(c=>key(c)===held);if(kept)return kept.ok?kept.step:save(kept);
   const big=cs.filter(c=>c.rank<2),plot=big.filter(c=>c.ok).sort((a,b)=>a.cost-b.cost)[0],reach=num(s.c)+Math.max(0,num(G.income))*LINE.save,soon=big.filter(c=>!c.ok&&c.cost<=reach).sort((a,b)=>a.cost-b.cost)[0];
-  const row=cs.filter(c=>c.rank===2&&(c.first||c.cost>=num(s.c)*LINE.share)).sort((a,b)=>b.cost-a.cost)[0],far=big.sort((a,b)=>a.cost-b.cost)[0];
-  const small=cs.filter(c=>c.rank===2&&c.cost>=num(s.c)*LINE.small).sort((a,b)=>b.cost-a.cost)[0],pick=plot||soon||row||small||far; // with nothing big within reach the lab still has to grow: the dearest row that matters, before saving for what is far
+  const row=cs.filter(c=>c.rank===2).sort((a,b)=>b.cost-a.cost)[0],far=big.sort((a,b)=>a.cost-b.cost)[0],pick=plot||soon||row||far; // with nothing big within reach the lab still has to grow: the dearest row, before saving for what is far
   if(pick){held=pick===far?'':key(pick);return pick.ok?pick.step:save(pick);}
   const x=built(s).filter(q=>q.auto<3).sort((a,b)=>num(a.T)/AUTO[a.auto].T-num(b.T)/AUTO[b.auto].T).pop(); // nothing for sale: the room nearest its next step, and the number it must reach
   if(x)return {long:TK[x.k].name+' must reach '+fmt(AUTO[x.auto].T)+': now '+fmt(x.T),short:TK[x.k].name+' to '+fmt(AUTO[x.auto].T),at:siteId(x.k),btn:'aBtn',need:AUTO[x.auto].T};

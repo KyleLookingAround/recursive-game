@@ -10,10 +10,10 @@ import { closeBench } from './bench.ts';
 import { roomName, siteK } from './layout.ts';
 import { evCur } from './events.ts';
 import { buzz } from './modals.ts';
-import { HUSH, closeSheet, openRoom, openStation, pressStep, stepCost, stepSays, tagStep } from './panels.ts';
+import { HUSH, MANY, closeSheet, openRoom, openStation, pressStep, stepCost, stepSays, tagStep } from './panels.ts';
 import type { Step } from './panels.ts';
 import { $, s, ui } from './state.ts';
-import { inTime, signOf, tagOf, wordsAt } from './tag.ts';
+import { inTime, signOf, tagOf, under, wordsAt } from './tag.ts';
 import type { Sign, Tag } from './tag.ts';
 import { AFTER, lookRoom, restAt, seenRoom, setDockCover } from './world.ts';
 import { fmt } from '../sim/logic.ts';
@@ -54,4 +54,4 @@ function frame(G: Derived) { if (!open) return; if (ui.open || $('modal').classL
 
 if (RIVER) { HUSH.now = docked; TAG.now = G => { ask(G, performance.now()); return tag; }; TAG.tap = openDock; TAG.sign = G => { if (open) return null; ask(G, performance.now()); return sign; }; TAG.open = openDock; AFTER.push(frame);
   $('lab').addEventListener('pointerdown', e => { if (open && !(e.target as HTMLElement).closest('.otag,.esign')) shut(); }, true);
-  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __spent: () => bought, __wordsAt: wordsAt, __dock: () => ({ open, tag, sign, step, slid, locked: performance.now() - changed < LOCK }) }); }
+  if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __spent: () => bought, __signSays: (n: number) => Object.fromEntries(Object.entries(MANY).map(([u, f]) => [u, under(f(n))])), __signAs: (q: Sign | null) => { TAG.sign = () => q; }, __wordsAt: wordsAt, __dock: () => ({ open, tag, sign, step, slid, locked: performance.now() - changed < LOCK }) }); }
