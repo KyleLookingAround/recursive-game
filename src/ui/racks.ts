@@ -13,6 +13,7 @@ import { powerShort } from '../sim/logic.ts';
 import { COL } from './colours.ts';
 import { FONT, LABEL, alpha } from './paint.ts';
 import { LAY, TS } from './layout.ts';
+import { RIVER, short } from '../river/plan.ts';
 
 export interface RackState {
   racks: number;      // s.racks
@@ -127,7 +128,7 @@ export function drawGenTag(c: CanvasRenderingContext2D, gen: number, room: numbe
   let t = '· gen ' + (gen | 0); c.font = LABEL.tag;
   const full = c.measureText(t).width, px = Math.floor(7 * k * room / full * 4) / 4; // too wide: only as much smaller as it must be
   if (full > room) { c.font = px > 7 ? '500 ' + px + 'px "JetBrains Mono",monospace' : FONT.small; if (c.measureText(t).width > room) t = 'gen ' + (gen | 0); }
-  const w = c.measureText(t).width;
+  const w = c.measureText(t).width; if (RIVER && short() && w > room) return; // it lay on the power room's name: the server room's sheet says it
   c.fillStyle = alpha('void', 0.75); c.fillRect(x - 4 * k + 1, Y + H - 1.5 - h, w + 4 * k + 2, h);
   c.fillStyle = tierOf(gen) === 6 ? COL.or2 : COL.dim; c.fillText(t, x, Y + H - 4);
 }

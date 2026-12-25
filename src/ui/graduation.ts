@@ -17,13 +17,14 @@ import type { Plot } from './layout.ts';
 import { LID3 } from './campus.ts';
 import { MAX_RACKS, rackX, rackY } from './racks.ts';
 import { toast } from './modals.ts';
+import { said } from '../river/words.ts';
 import { pop } from './people.ts';
 import { wayParts } from './walks.ts';
 import { mon } from './rooms.ts';
 import type { State } from '../sim/logic.ts';
 import { $, s } from './state.ts';
 import { RIVER } from '../river/plan.ts';
-import { GALLERY } from './comps.ts';
+import { COMP, GALLERY } from './comps.ts';
 import { drawEnvelope } from './examroom.ts';
 import { wakeBusy } from './waking.ts';
 
@@ -80,7 +81,7 @@ export function gradBusy() {
 }
 /** The room whose show is playing, from its envelope on, or -1: the auto camera brings the room into the free window for it (world.ts). */
 export function gradShowing() { if (letter) return letter.k; for (let k = 0; k < NS; k++) if (fx[k] >= 0) return k; return -1; }
-if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __passing: gradShowing });
+if ((window as unknown as { __test?: boolean }).__test) Object.assign(window, { __passing: gradShowing, __passLines: () => ROOM_DEFS.filter(r => r.grad).map(r => [r.id, said(r.grad!.say)]) });
 /** Seconds a show takes: the envelope on its cards, its flight, and what follows. */
 export const SHOW_TIME = LETTER + ARC + BUILD;
 /** How far what a pass changes outside its room has come in (0..1): 1 when calm, fading in at the end of the show. */
@@ -116,7 +117,7 @@ let beltPhase = 0;
 const DASH_BELT = [2.2, 7], NONE: number[] = [];
 /** Sorting's conveyor on the corridor floors, from the data archive's door to every row of rooms; data rides it only while it flows. */
 export function drawConveyor(c: Ctx, G: Derived, dt: number) {
-  const k = K.pipeline, b = k >= 0 ? built(k) : 0; PASS_SPY.belt = b; if (!b) return;
+  const k = K.pipeline, b = k >= 0 && !RIVER /* there are no hallways there: the carts carry it, and the line says so (src/river/words.ts) */ ? built(k) : 0; PASS_SPY.belt = b; if (!b) return;
   fadeIn(c, k, () => {
     c.lineJoin = 'round'; const B = beltWays(), all = (c: Ctx) => { c.beginPath(); for (const w of B) w.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); }, each = (c: Ctx, off: number) => { for (const w of B) { c.lineDashOffset = off + w.from; c.beginPath(); w.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); } };
     all(c); c.strokeStyle = COL.panel; c.lineWidth = 3.4; c.stroke(); slats(c, B);
@@ -148,6 +149,7 @@ function drawHatches(c: Ctx) { for (const [x, y] of hatches) { if (LID3.draw) { 
 /** GPU kernels: every rack in the server room glows orange with the kernels it wrote (the halls' racks glow in campus.ts). */
 function drawKernels(c: Ctx, now: number) {
   const n = Math.min(MAX_RACKS, s.racks || 0);
+  if (RIVER) { const L = LAY.servers, R = COMP.servers.props.filter(q => q[0] === 'rack'); for (let i = 0; i < Math.min(n, R.length); i++) { const [, x, y] = R[i]; c.strokeStyle = alpha('or', .45 + .25 * Math.sin(now / 500 + i * .7)); c.lineWidth = 1.2; c.strokeRect((L.x + x - .37) * TS, (L.y + y - 1.42) * TS, .74 * TS, 1.66 * TS); } return; } // its racks stand where src/river/rooms.ts puts them
   for (let i = 0; i < n; i++) { c.strokeStyle = alpha('or', .45 + .25 * Math.sin(now / 500 + i * .7)); c.lineWidth = 1.2; c.strokeRect(rackX(i) - 1.5, rackY(i) - 1.5, 14, 19); }
 }
 /** Over the rooms: the kernels' glow on the server room's racks, and the envelopes. */

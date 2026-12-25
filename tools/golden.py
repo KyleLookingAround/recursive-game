@@ -97,6 +97,7 @@ CLOCK = r"""
   window.__step = (n, dt) => { for (let i = 0; i < n; i++) { vt += dt;
       for (;;) { timers.sort((x, y) => x.at - y.at || x.id - y.id); const t = timers[0]; if (!t || t.at > vt) break; timers.shift(); t.cb(...t.args); }
       const q = raf; raf = []; q.forEach(r => r[1](vt)); } };
+  window.__sleep = ms => { vt += ms; }; // the clock moves on (or back) and no frame comes: a computer asleep
   // CSS transitions and animations run on real time, and some move what the canvas measures: switch them off
   document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style');
     st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}'; document.head.appendChild(st); });

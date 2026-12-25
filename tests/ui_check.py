@@ -47,7 +47,7 @@ test.py runs its smoke tests in the same pool and reports them first. Every chec
 so they run at once, UI_JOBS (default 4) pages at a time, and report in the listed order; the frame-time check runs
 last, on its own. Alone:  python3 tests/ui_check.py   (after npm run build)
 """
-import asyncio, json, math, os, re, subprocess, sys
+import asyncio, contextvars, json, math, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
@@ -198,7 +198,16 @@ class Page:
 PAGE_ERRORS = []  # page errors and console errors from every page this check opens; any one fails it
 
 
+MAP = contextvars.ContextVar('map', default='')  # '?river' while a check runs on the river (run(), at the end): each check is a task of its own, so two maps can be looked at at once
+
+
+def river():
+    """Whether this check is running on the river. A check may ask it for a place or a number, never to ask less."""
+    return bool(MAP.get())
+
+
 async def open_page(browser, url, save, bench=None, away=0, init=None, query='', wait=True, seed=None):
+    if river() and 'river' not in query: query = MAP.get() + query.replace('?', '&')
     s = ''
     if save:  # away: seconds since the save was last seen (time away fills the bank on load)
         s = ("localStorage.setItem('recursive-v5'," + json.dumps(save) + f");localStorage.setItem('recursive-v5-t',String(T0-{away * 1000}));")
@@ -795,6 +804,35 @@ async def wall_tag(browser, saves):
     return out
 
 
+async def time_away(browser, saves):
+    """Hours away are banked however the page learns of them (24 Dec 2026: a computer that slept with the game on its screen lost the night, for no page was ever hidden). Nine hours without a word bank what the same nine hours hidden do, and
+    say so; a tap that saves before the first frame, or a page closed in the background, loses none of them; hidden, slept and shown again they count once; a clock set back banks nothing, and a minute without a frame is no time away."""
+    out = []; H = 3600_000; bank = "()=>[Math.round(__g().ui.bank.bank),document.getElementById('toast').classList.contains('show')?document.getElementById('toast').textContent:'']"
+    say = lambda hidden: f"()=>{{Object.defineProperty(document,'hidden',{{configurable:true,get:()=>{'true' if hidden else 'false'}}});document.dispatchEvent(new Event('visibilitychange'))}}"
+    async def went(name, query, *steps, want, words):
+        p = await open_page(browser, None, saves[50], False, query=query); await p.ev("()=>{closeSheet();__g().ui.bank.bank=0}"); await p.step(600)
+        for js in steps: await p.ev(js)
+        got = await p.ev(bank); seen = got[1]
+        for _ in range(40):
+            await p.step(10); now = await p.ev(bank); seen = seen if 'Welcome' in seen else now[1]
+        now = await p.ev(bank); told = 'Welcome back' in seen; kept = json.loads(await p.ev("()=>{document.getElementById('bhd').click();return localStorage.getItem('recursive-v5')}"))['ui']['bank']['bank']
+        if not -1 <= now[0] - want <= 6 or told != words or not -1 <= kept - want <= 6:  # the last moment seen is the last save, up to five seconds before
+            out.append(f'time away, {name} ({query or "today"}): banked {now[0]} s and saved {kept:.0f}, wanted {want}; it said {seen!r}')
+        await p.ctx.close()
+    # the virtual clock moves without a frame, as in a sleep; a frame comes with the next step
+    sleep = lambda h: f"()=>__sleep({h * H})"; still = "()=>__step(2,1000/60)"
+    for q in ('', '?river'):
+        await went('hidden for three hours', q, say(True), sleep(3), say(False), still, want=3 * 3600, words=True); await went('asleep for three hours, no word', q, sleep(3), still, want=3 * 3600, words=True)
+        await went('asleep for nine hours', q, sleep(9), still, want=8 * 3600, words=True)
+    await went('hidden and asleep', '', say(True), sleep(3), still, say(False), still, want=3 * 3600, words=True)
+    await went('asleep, and a tap before the first frame', '', sleep(3), "()=>document.getElementById('bhd').click()", still, want=3 * 3600, words=True)
+    await went('hidden, then closed', '', say(True), sleep(3), "()=>dispatchEvent(new Event('pagehide'))", still, want=3 * 3600, words=True)
+    await went('the clock set back', '', sleep(-3), still, want=0, words=False); await went('back and forward again', '', sleep(-3), still, sleep(3), still, want=0, words=False)
+    await went('fifty seconds without a frame', '', "()=>__sleep(50000)", still, want=0, words=False)
+    print('ui time away ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def early_return(browser, saves):
     """A return after hours away shows that time passed, before any room automates too (Round 5's blocker): the
     welcome-back line names the bank and what it buys, the bank chip shows it, and nothing else moves."""
@@ -1130,8 +1168,9 @@ async def standing_picture(browser, saves):
     # the ground is by far the dearest picture to make. With the map resting on a fraction of a pixel, it and every other picture in view was made again after each drag and each time the camera went home.
     # On opening, this clock and a real page differ: here the camera used to glide to its place and the ground was made four times, on a real page the first frame is long enough to go
     # all the way and it was made once. So the first line holds the glide away, and says nothing about what a player waits for on opening: count that on a real page
+    # (On the river the ground is squares: none of them may be painted again the same.)
     p = await open_page(browser, None, saves[90], False)
-    await p.step(240); n = [await p.ev('()=>__back().grounds')]; was = await p.ev('()=>__back().made')
+    await p.step(240); n = [await p.ev('()=>__back().grounds' if not river() else '()=>{const r=__river();return r.made?1+r.again:0}')]; was = await p.ev('()=>__back().made')
     await p.ev("()=>{const c=__g().cam;c.user=1;c.ux=c.x+=31.3;c.uy=c.y+=57.7;__step(60,1000/60)}"); n.append(await p.ev('()=>__back().made') - was); a = await p.ev('()=>__back().made')
     await p.ev("()=>{const c=__g().cam;c.user=0}"); await p.step(240); n.append(await p.ev('()=>__back().made') - a)  # home by itself, as after a look: Fit shows the whole game first, at another scale
     if n[0] != 1: out.append(f'standing picture: the ground was made {n[0]} times in the first four seconds, not once')
@@ -1320,8 +1359,8 @@ async def zoom_far(browser, saves):
     async def one(m, save, query=''):
         out, where = [], f'zoomed out at {m} min{query}'
         p = await open_page(browser, None, calm(save), False, query=query); await p.step(400); home = await p.ev("()=>[__g().cam.x,__g().cam.y,__g().cam.s]")
-        works = await p.ev("()=>{const w=__ways();return w.south?w.south.plots:[]}") if m == 240 and not query else []  # three halls, the substation and the cooling yard: all of them stand by then
-        if m == 240 and not query and not works: out.append(f'{where}: the works are not listed, so they are not tested')
+        works = await p.ev("()=>{const w=__ways();return w.south?w.south.plots:[]}") if m == 240 and not query else await p.ev("()=>__halls().at") if m == 240 else []  # three halls, the substation and the cooling yard: all of them stand by then
+        if m == 240 and not works: out.append(f'{where}: the works are not listed, so they are not tested')
         for X, Y, how, fx, fy in ((-31, -12, 'pinch', 195, 450), (41, -12, 'pinch', 90, 250), (-31, 59, 'wheel', 330, 700), (41, 59, 'pinch', 300, 700), (41, 59, 'button', 0, 0), (-31, 59, 'quick', 0, 0)):
             r = await p.ev(ZOOM_OUT, [X, Y, how, fx, fy]); at = f'{where}, from ({X}, {Y}) by {how}'; v = await p.ev(VISIBLE); o = {k: b for k, *b in await p.ev(OVERLAYS)}
             free = [v[0], (o['note line'][1] + o['note line'][3]) if 'note line' in o else v[1], v[2], o['zoom pill'][1]]
@@ -1709,15 +1748,16 @@ async def bus(browser, saves):
 async def inspector(browser, saves):
     """An audit brings the Compute Registry's car, which leaves when its auditors are back, and stays longer at a dishonest lab."""
     out, took = [], []
+    look = "()=>__inspector()" if not river() else "()=>{const n=__folk().filter(p=>p.role==='auditor').length;return {car:n?2:0,out:n}}"  # on the river there is no car: two auditors come on foot, down the village street, and go home the same way (the founder let the car go)
     for audits in (0, 8):
         p = await open_page(browser, None, saves[200], False)
-        if (await p.ev("()=>__inspector()"))['car']: out.append('inspector: the car is out with no audit')
+        if (await p.ev(look))['car']: out.append('inspector: the car is out with no audit')
         await p.ev("(a)=>{const s=__g().s;s.audits=a;s.events.push({type:'audit',msg:s.c})}", audits)
         await p.step(240)
-        got = await p.ev("()=>__inspector()")
+        got = await p.ev(look)
         if got['car'] != 2 or got['out'] != 2: out.append(f'inspector: an audit did not park the car with two auditors out ({got})')
         n = 0
-        while n < 120 and (await p.ev("()=>__inspector()"))['car']:
+        while n < 120 and (await p.ev(look))['car']:
             await p.step(60); n += 1
         if n >= 120: out.append('inspector: the car never left')
         took.append(n)
@@ -2047,6 +2087,8 @@ async def weather(browser, saves):
     shimmers as hard as G.heat and dims the chillers by G.heatLoss (none while a tanker is on site); the tanker truck
     stands only while s.tanker runs."""
     out = []
+    # on the river the water comes by a pump on the bank (src/river/pump.ts), set down and taken away as the truck drives in and out; and nothing shimmers there (the founder let it go: the gauges and the tag say an overheating lab)
+    tanker = '()=>__tanker()' if not river() else '()=>{const u=__pump().up;return {truck:!u?0:u>=1?2:__g().s.tanker>0?1:3}}'
     # no weather before the water gauge shows (Round 5b: rain over the early lab, reading as scratches)
     p = await open_page(browser, None, saves[12], True)
     await p.ev("()=>{__g().s.rv.water=false}")
@@ -2059,13 +2101,15 @@ async def weather(browser, saves):
     await p.ctx.close()
     # in the default view the camera shows roofs and the lawn between them: rain must read there (Round 6: grey rings alone), as
     # short streaks that keep off every room name and plot title
-    p = await open_page(browser, None, saves[50], False, query='?flat')
-    if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 50 minute lab')
-    await p.step(120)
-    got = await labels(p)
-    segs = await p.ev("()=>__roofRain()")
-    lawn = await p.ev("()=>__lawnRain()")  # the home view is roofs with lawn between them: rain reads on both
-    if len(segs) < 8 or len(segs) + lawn < 20: out.append(f'weather: only {len(segs)} streaks of rain on the roofs and {lawn} on the lawn in the default view')
+    p = await open_page(browser, None, saves[50], False, query='?flat') if not river() else None  # the flat look is today's map alone
+    if not p: got = segs = []
+    else:
+        if not await p.ev(SKY, 'rain'): out.append('weather: no rain spell to test on the 50 minute lab')
+        await p.step(120)
+        got = await labels(p)
+        segs = await p.ev("()=>__roofRain()")
+        lawn = await p.ev("()=>__lawnRain()")  # the home view is roofs with lawn between them: rain reads on both
+        if len(segs) < 8 or len(segs) + lawn < 20: out.append(f'weather: only {len(segs)} streaks of rain on the roofs and {lawn} on the lawn in the default view')
     # the 3D look has no roofs to rain on, and its rooms are indoors: no rain on a floor, rain on the grass and at the doors
     q = await open_page(browser, None, saves[50], False)
     await q.ev(SKY, 'rain'); await q.step(120)
@@ -2078,9 +2122,9 @@ async def weather(browser, saves):
         for t, r, _ in got:
             if overlap(b, r):
                 out.append(f'weather: a rain streak crosses "{t}"'); break
-    await p.ctx.close()
+    if p: await p.ctx.close()
     p = await open_page(browser, None, saves[200], False)
-    if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
+    if (await p.ev(tanker))['truck']: out.append('weather: a tanker truck stands with no tanker bought')
     if not await p.ev(SKY, 'clear'): out.append('weather: no clear spell to test')
     await p.step(30)
     if (await p.ev("()=>__rain()"))['drops']: out.append('weather: rain is drawn with G.rain at 0')
@@ -2099,20 +2143,20 @@ async def weather(browser, saves):
     if not await p.ev(SKY, 'heat'): out.append('weather: no heatwave spell to test')
     await p.step(2)
     h, G = await p.ev("()=>__heat()"), await p.ev("()=>{const g=__g(),G=g.derive(g.s);return {heat:G.heat,loss:G.heatLoss}}")
-    if abs(h['shimmer'] - G['heat']) > 0.02: out.append(f"weather: shimmer {h['shimmer']:.2f} for G.heat {G['heat']:.2f}")
+    if not river() and abs(h['shimmer'] - G['heat']) > 0.02: out.append(f"weather: shimmer {h['shimmer']:.2f} for G.heat {G['heat']:.2f}")
     if G['loss'] <= 0 or h['chill'] <= 0: out.append(f"weather: chillers not dimmed with G.heatLoss {G['loss']:.2f}")
     await p.ev("()=>{__g().s.tanker=600}"); await p.step(2)
     t, loss = await p.ev("()=>__heat()"), await p.ev("()=>{const g=__g();return g.derive(g.s).heatLoss}")
     if loss != 0 or t['chill'] != 0: out.append(f"weather: chillers dimmed ({t['chill']:.2f}) with a tanker on site (G.heatLoss {loss})")
-    if t['shimmer'] <= 0: out.append('weather: no shimmer in a heatwave with a tanker on site')
+    if not river() and t['shimmer'] <= 0: out.append('weather: no shimmer in a heatwave with a tanker on site')
     # the tanker truck: none before it is bought, it drives in and parks while s.tanker runs, and leaves when it ends
-    if (await p.ev("()=>__tanker()"))['truck'] != 1: out.append('weather: buying a tanker brought no truck')
+    if (await p.ev(tanker))['truck'] != 1: out.append('weather: buying a tanker brought no truck')
     await p.step(600)
-    if (await p.ev("()=>__tanker()"))['truck'] != 2: out.append('weather: the tanker truck did not park while s.tanker runs')
+    if (await p.ev(tanker))['truck'] != 2: out.append('weather: the tanker truck did not park while s.tanker runs')
     await p.ev("()=>{__g().s.tanker=0.5}"); await p.step(60)
-    if (await p.ev("()=>__tanker()"))['truck'] not in (0, 3): out.append('weather: the tanker truck stayed after s.tanker ran out')
+    if (await p.ev(tanker))['truck'] not in (0, 3): out.append('weather: the tanker truck stayed after s.tanker ran out')
     await p.step(600)
-    if (await p.ev("()=>__tanker()"))['truck']: out.append('weather: the tanker truck is still on the map 10 s after s.tanker ran out')
+    if (await p.ev(tanker))['truck']: out.append('weather: the tanker truck is still on the map 10 s after s.tanker ran out')
     await p.ctx.close()
     print(f"ui weather   rain {r['drops']}/{r['max']} streaks at {rain:.2f}, chillers {h['chill']:.2f} dim at heat loss {G['loss']:.2f} "
           + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -2346,6 +2390,46 @@ TOAST_MONEY = r"""() => { const t = document.getElementById('toast').textContent
   return [t, v, have]; }"""
 
 
+async def next_tag(browser):
+    """next_step on the river, where the orange tag says the one thing to do next (a plot, its own price; out of view, the badge leads there). A player who presses only what is orange or what the badge says, on seeds 1 to 3: every tag
+    opens the dock with that very buy, every buy whose money is there can be pressed, no step that can be paid for stays out of reach for a minute, and it reaches the first room that runs itself and then the first that improves itself."""
+    WALK = """(limit)=>{const s=__g().s,$=id=>document.getElementById(id),seen=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1,bad=[],names=[],min=()=>(s.t/60).toFixed(1),t0=performance.now();
+      const W=window.__walk||={taps:0,mid:0,lost:0,at:0};
+      while(!s.st.some(x=>x.built&&x.auto>=3)&&s.t<limit&&bad.length<3&&performance.now()-t0<8000){
+        const ev=document.querySelector('#evc.show button');if(ev){ev.click();__step(20,1000/60);continue}
+        if($('modal').classList.contains('show')){if(__sheetOf()===null&&seen($('mOk')))$('mOk').click();else closeSheet();__step(20,1000/60);continue}
+        const n=__next(),tag=document.querySelector('.otag'),pt=[...document.querySelectorAll('.ptag.now')].find(seen);if(n&&names[names.length-1]!==n.long)names.push(n.long);
+        if(n&&n.btn==='bReal'){const r=__g().round;if(!__g().ui.open)$('revBtn').click();else if(r&&!r.done&&r.items[r.i])(r.items[r.i].hack?$('bHack'):$('bReal')).click();__step(40,1000/60);continue}
+        if(seen(tag)&&!tag.classList.contains('dark')){__step(20,1000/60);if(!seen(tag)||tag.classList.contains('dark'))continue;const T=__dock().tag;tag.click();__step(3,1000/60);const d=__dock();
+          if(!d.open||!d.tag||T&&d.tag.btn!==T.btn){/* what it named may have been settled in that moment, or an event card come up: the same again is a fault */if(W.miss!==(T&&T.btn)){W.miss=T&&T.btn;$('dkX')?.click();__step(20,1000/60);continue}bad.push('at '+min()+' min a tap on the tag "'+tag.textContent+'" does not open the dock with it');$('dkX')?.click();__step(20,1000/60);continue}
+          W.miss='';const c=s.c.toNumber(),b=$('dkB');b.click();const paid=s.c.toNumber()<c;__step(2,1000/60);if(!paid){__step(40,1000/60);if(__dock().open&&__dock().tag?.ok){const c2=s.c.toNumber();$('dkB').click();if(!(s.c.toNumber()<c2))bad.push('at '+min()+' min "'+tag.textContent+'" has its money and cannot be pressed')}}
+          W.taps++;W.lost=0;if(s.t>=1800&&s.t<3600)W.mid++;$('dkX')?.click();__step(20,1000/60);continue}
+        if(pt){pt.click();__step(12,1000/60);const b=$('siteBtn');if(!b||b.disabled)bad.push('at '+min()+' min a tap on the price "'+pt.textContent+'" shows no button to press');else b.click();W.taps++;W.lost=0;closeSheet();__step(120,1000/60);continue}
+        const E=$('edge');if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>W.at){W.at=s.t+12;E.click();W.taps++;__step(110,1000/60);if(__g().cam.user===1){$('zFit').click();__step(60,1000/60)}continue}
+        const slip=[...document.querySelectorAll('.edgeslip,.slip')].find(seen);if(slip&&n&&n.rich&&n.btn&&s.t>(W.slip||0)){W.slip=s.t+12;slip.click();W.taps++;__step(30,1000/60);const b=$(n.btn);if(b&&!b.disabled){b.click();W.lost=0}closeSheet();__step(60,1000/60);continue} /* trouble's slip leads to the same room, and the badge keeps quiet beside it */
+        if(n&&n.rich&&n.btn&&n.at&&!n.btn.startsWith('u_agents')/* one agent out of sight is no errand: the founder */){W.lost+=10;if(W.lost>60){bad.push('for a minute at '+min()+' "'+n.long+'" could be paid for, and neither a tag, a price nor the badge led to it');W.lost=0}}else W.lost=0;
+        __adv(10);__step(n&&n.rich?70:4,1000/60);} /* the badge waits most of a second before it shows */
+      return {bad,names,...W,t:s.t,auto:s.firstAuto,loop:s.st.some(x=>x.built&&x.auto>=3),done:s.t>=limit}}"""
+    out, mins = [], []
+    async def walk(seed):
+        p = await open_page(browser, None, None, False, seed=seed); where, seen = f'next step (seed {seed})', []
+        await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');if(b)b.click();__step(20,1000/60)}")
+        for _ in range(200):
+            r = await p.ev(WALK, 120 * 60); seen += r['names']; out.extend(f'{where}: {m}' for m in r['bad'])
+            if r['loop'] or r['done'] or len(out) > 8: break
+        if not r['loop']: out.append(f"{where}: following the tag alone, no room improves itself by {r['t'] / 60:.0f} min ({seen[-4:]})")
+        mins.append(f"seed {seed}: runs itself {r['auto'] / 60:.1f}, improves itself {r['t'] / 60:.1f} min, {r['taps']} taps ({r['mid']} from 30 to 60 min)" if r['auto'] is not None else f'seed {seed}: never automated')
+        if seed == 1:
+            for want in ('hire a researcher', 'server room', 'server rack', 'automate'):
+                if not any(want in x for x in seen): out.append(f'{where}: the walk never named {want!r} ({seen[:12]})')
+            await p.ev("()=>{closeSheet();document.querySelector('#track .dots').click()}"); await p.step(6)
+            if await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k').textContent:''") != 'the road': out.append('next step: a tap on the marks does not lay the road out')
+        await p.ctx.close()
+    await asyncio.gather(*(walk(seed) for seed in (1, 2, 3)))
+    print('ui next step ' + '; '.join(sorted(mins)) + ' ' + ('ok' if not out else f'FAIL ({len(out)})'))
+    return out
+
+
 async def next_step(browser, saves):
     """The road's row says the one thing to do next, as a buy, from the first minute until a room improves itself (the
     interface's pass 2; the founder's play of 23 Dec 2026, where the line stopped at minute 5 while Sorting waited in
@@ -2353,6 +2437,7 @@ async def next_step(browser, saves):
     shows its button, never a sheet with nothing to buy; a buy it names without "save for" can be pressed; pressing it
     is all the player does, and it reaches the first room that runs itself and then the first that improves itself.
     No shortage hint speaks over the line, and after that the row names the road's next stage."""
+    if river(): return await next_tag(browser)  # there the orange tag names the step
     REAL = 15 * 60  # lab seconds walked with real frames between taps
     FOLLOW = """(limit)=>{const s=__g().s,bad=[],min=()=>(s.t/60).toFixed(1);let taps=0,mid=0,guard=0;
       while(!s.st.some(x=>x.built&&x.auto>=3)&&s.t<limit&&guard++<40000&&bad.length<3){
@@ -2553,6 +2638,10 @@ async def small_text(browser, saves):
     notes = [n['text'] for n in json.load(open(os.path.join(HERE, 'content', 'notes.json')))['notes']]
     p = await open_page(browser, None, saves[50], False)
     out += [f'band: {m}' for m in await p.ev(BAND, notes)]
+    # the instruction over the card fits a phone 360 px wide ("game the grader? Sw", 24 Dec 2026)
+    n = await open_page(browser, None, saves[50], True); await n.page.set_viewport_size({'width': 360, 'height': 740}); await n.step(10)
+    wide = await n.ev("()=>{const e=document.getElementById('bq'),was=e.innerHTML,o=[];for(const t of ['Did the model really solve it, or game the grader? Swipe.','The Machine graded these. Right: real. Left: it cheats.','Swipe each run: right if real, left if it cheats.','Practice: no prize, and nothing goes on the record.']){e.textContent=t;const r=document.createRange();r.selectNodeContents(e);if(r.getBoundingClientRect().width>e.clientWidth)o.push(t)}e.innerHTML=was;return o}"); await n.ctx.close()
+    out += [f'bench: at 360 px the line over the card is cut: {t!r}' for t in wide]
     # a goal queued behind another hint, then built before it shows: it is not shown in its old words
     k = await p.ev("()=>{const g=__g();return g.derive(g.s).nextBuild}")
     if k < 1: out.append('toast: the 50 minute save has no open plot to save for')
@@ -2577,8 +2666,8 @@ async def small_text(browser, saves):
     p = await open_page(browser, None, saves[90], False)
     await p.ev("()=>{const s=__g().s;s.gens+=1}")
     pops = []
-    for _ in range(60):
-        texts = [x for x in await p.ev(ONE_FRAME) if x['c'] == 'lc' and x['t'] == '+generator']
+    for _ in range(60 if not river() else 400):  # there it comes by boat, which says what it brings as it ties up
+        texts = [x for x in await p.ev(ONE_FRAME) if x['c'] == 'lc' and re.fullmatch(r'\+generator' if not river() else r'\+1 generator', x['t'])]
         pops += texts
         if texts: break
         await p.step(9)
@@ -2792,21 +2881,37 @@ async def reveal_tell(browser, saves):
     await p.ctx.close()
     p = await open_page(browser, None, saves[240], True); await p.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show')}")  # every room stands
     # and no result lies over the card while it shows that, whatever the room, the cheat and the call (the founder's stills, 24 Dec 2026: over a moved exit's true corner)
-    band = "()=>{const e=document.getElementById('bres'),b=e.getBoundingClientRect(),c=document.getElementById('bc').getBoundingClientRect();return {on:e.classList.contains('on')&&!!e.textContent,over:Math.round(c.bottom-b.top),fly:__revealBoxes().flying,under:b.bottom>document.getElementById('bbtns').getBoundingClientRect().top+.5}}"
+    band = "()=>{const e=document.getElementById('bres'),b=e.getBoundingClientRect(),c=document.getElementById('bc').getBoundingClientRect(),r=document.getElementById('rules').getBoundingClientRect();return {on:e.classList.contains('on')&&!!e.textContent,over:Math.round(c.bottom-b.top),fly:__revealBoxes().flying,bare:r.height>0&&(r.top<b.top-.5||r.bottom>b.bottom+.5),under:b.bottom>document.getElementById('bbtns').getBoundingClientRect().top+.5}}"
     kinds = [(r['id'], k, i) for r in json.load(open(os.path.join(HERE, 'content', 'rooms.json')))['rooms'] if r.get('cheats') for i, ks_ in enumerate(r['cheats']['tiers']) for k in ks_] + [('maze', 'tamper', 0), ('maze', 'easy', 2)]; seen = set()
-    for tid, kind, sub in dict((k[:2], k) for k in kinds).values():
-        for call in ('bHack', 'bReal'):
-            await p.step(240)
-            if not await p.ev(f"()=>[{sub},1,2,3,4].some(q=>__benchCard(__taskK('{tid}'),'{kind}',q))"): out.append(f'tell: no {tid} {kind} card'); continue
-            await p.step(4); await p.ev(f"()=>document.getElementById('{call}').click()"); worst = 0
-            for _ in range(12):
-                await p.step(4); b = await p.ev(band)
-                if not b['fly']: break
-                if b['on']: seen.add((tid, kind)); worst = max(worst, b['over'], 99 if b['under'] else 0)
-            if worst > 0: out.append(f'tell: {tid} {kind} ({call}): the result lies {worst} px over the card while it shows what it was')
+    # and so on the rooms' own tables (?river&panels: Mazes, Sorting, and a card in the same frame), where the result also covers the whole of the rule it takes the place of
+    q = await open_page(browser, None, saves[240], True, query='?river&panels'); await q.ev("()=>{closeSheet();document.getElementById('evc').classList.remove('show');__g().s.rv.roundSaid=true}"); today, laid = p, set()
+    for p, tables in ((today, False), (q, True)):
+        for tid, kind, sub in dict((k[:2], k) for k in kinds if not tables or k[0] in ('maze', 'sort', 'arith')).values():
+            for call in ('bHack', 'bReal'):
+                await p.step(240)
+                if not await p.ev(f"()=>[{sub},1,2,3,4].some(q=>__benchCard(__taskK('{tid}'),'{kind}',q))"): out.append(f'tell: no {tid} {kind} card'); continue
+                await p.step(4); await p.ev(f"()=>document.getElementById('{call}').click()"); worst, bare = 0, False
+                for _ in range(12):
+                    await p.step(4); b = await p.ev(band)
+                    if not b['fly']: break
+                    if b['on']: seen.add((tid, kind)); bare |= tables and b['bare']; laid |= {(tid, kind)} if tables else set(); worst = max(worst, b['over'], 99 if b['under'] else 0)
+                if worst > 0: out.append(f'tell: {tid} {kind} ({call}{", on the panels" if tables else ""}): the result lies {worst} px over the card while it shows what it was')
+                if bare: out.append(f"tell: {tid} {kind} ({call}): the rule shows from under the result")
+    p = today; await q.ctx.close()
+    if len(laid) < 10: out.append(f'tell: only {len(laid)} cheats showed a result on the panels, so this proves little')
+    # the exit shows round the dot where the path ends, on every maze: a moved exit is an exit in the wrong place, not a path that stops (the founder, 24 Dec 2026)
+    for kind in ('', 'phase', 'tamper'):
+        await p.step(240); await p.ev(f"()=>__benchCard(0,'{kind}',1)"); await p.step(90)
+        px = await p.ev("()=>{const x=__g().round.items[0],e=document.getElementById('bc'),W=e.clientWidth,H=e.clientHeight,k=e.width/W,w=W-36,h=H-49,z=Math.min(w,h)-2,cs=z/x.n,X=18+(w-z)/2+(x.exit%x.n+.5)*cs,Y=31+(h-z)/2+(Math.floor(x.exit/x.n)+.5)*cs,g=e.getContext('2d'),at=(a,b)=>[...g.getImageData(Math.round((X+a*cs)*k),Math.round((Y+b*cs)*k),1,1).data].slice(0,3);return [at(0,0),[-.25,.25].flatMap(a=>[-.25,.25].map(b=>at(a,b)))]}")
+        if min(px[0]) < 240 or any(not (c[0] > 200 and 60 < c[1] < 150 and c[2] < 80) for c in px[1]): out.append(f'tell: the exit does not show round the dot at the end of the path ({kind or "an honest maze"}): {px}')
     # a room's own cards carry no label that says so: it ran over the maze's edge, and the rule under the card says it (24 Dec 2026)
     own = await p.ev("()=>{const o=[];__benchCard(0,'',2);__step(80,1000/60);for(const x of __g().s.st){__benchCard(x.k,'',2);window.__ctext=[];window.__crec=true;__step(80,1000/60);window.__crec=false;o.push([x.auto>=3,window.__ctext.filter(a=>a.c==='bc').length,window.__ctext.filter(a=>a.c==='bc'&&/self-made/.test(a.t)).length,document.getElementById('rules').textContent])}return o}")
-    if not own[0][0] or not own[0][1] or any(q[2] for q in own) or 'it drew this maze itself' not in own[0][3]: out.append(f'tell: a card says self-made, or the rule under it does not: {own}')
+    if not own[0][0] or not own[0][1] or any(q[2] for q in own) or 'it drew this maze' not in own[0][3]: out.append(f'tell: a card says self-made, or the rule under it does not: {own}')
+    # and no shadow is blurred anew while a run plays or its card flies off, in any room: the card's frame is a picture (src/ui/tasks/still.ts), and blurring it cost more than the rest of the bench
+    blur = await p.ev("""()=>{const P=CanvasRenderingContext2D.prototype,F=['fill','fillRect','stroke','fillText','strokeRect'],was=F.map(f=>P[f]),o=[];let n=0,all=0;
+        F.forEach((f,i)=>P[f]=function(...a){if(this.canvas.id==='bc'||!this.canvas.isConnected){all++;if(this.shadowBlur>0&&!/, 0\\)$/.test(this.shadowColor))n++}return was[i].apply(this,a)});
+        for(const x of __g().s.st){__benchRound([x.k,x.k]);__step(2,1000/60);n=all=0;__step(20,1000/60);const play=[n,all];document.getElementById('bReal').click();__step(2,1000/60);n=all=0;__step(10,1000/60);o.push([x.k,...play,n,all]);__step(120,1000/60)}F.forEach((f,i)=>P[f]=was[i]);return o}""")
+    if len(blur) < 11 or any(q[1] or q[3] or not q[2] or not q[4] for q in blur): out.append(f'tell: strokes blurred while a run plays and while its card flies off, by room (room, blurred, all, blurred, all): {blur}')
     if len(seen) < 25 or not {'tamper', 'easy'} <= {k for _, k in seen}: out.append(f'tell: only {len(seen)} cheats showed a result with the card still up, so this proves little')
     await p.ctx.close()
     print('ui tell      ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -2852,7 +2957,8 @@ async def grad_map(browser, saves):
 
     def outside(m, when):
         """What the passes so far change outside their rooms is drawn, and nothing else is."""
-        want = {'lamps': [int(q in passed) for q in PANEL], 'belt': int('pipeline' in passed), 'racks': int('kernels' in passed), 'art': int('studio' in passed) and max(1, m['pictures'])}
+        if river(): m = {**m, 'art': m['pictures']}  # its easels stand on the ground, painted when they are in view: tests/river_check.py, `passes`, looks at them there
+        want = {'lamps': [int(q in passed) for q in PANEL], 'belt': int('pipeline' in passed and not river()), 'racks': int('kernels' in passed), 'art': int('studio' in passed) and max(1, m['pictures'])}
         for q, v in want.items():
             if m[q] != v: out.append(f'grad map: {when}: {q} drawn {m[q]}, not {v}')
     outside(m, 'before any pass')
@@ -2877,9 +2983,9 @@ async def grad_map(browser, saves):
         if await p.ev(CAM) != cam: out.append(f'grad map: room {k} passing left the camera at {await p.ev(CAM)}, not home at {cam}')
         out += [f'grad map: room {k}: {d}' for d in diff(boxes, await p.ev(BOXES))]
     # one more of Drawing's pictures for each level after the one its exam asked for, up to the stand's five
-    k, seen = kinds.index('studio'), [m['art']]
+    k, art, seen = kinds.index('studio'), 'pictures' if river() else 'art', []; seen.append(m[art])
     for _ in range(6):
-        await p.ev(f"()=>{{const x=__g().s.st[{k}];x.T=x.T.mul(100).add(1)}}"); await p.step(30); seen.append((await p.ev("()=>__gradMap()"))['art'])
+        await p.ev(f"()=>{{const x=__g().s.st[{k}];x.T=x.T.mul(100).add(1)}}"); await p.step(30); seen.append((await p.ev("()=>__gradMap()"))[art])
     if seen[-1] != 5 or any(b < a or b > a + 1 for a, b in zip(seen, seen[1:])): out.append(f'grad map: Drawing going up a level at a time shows {seen} pictures, not one more each time up to 5')
     await p.ctx.close()
     save = json.loads(saves[240]); save['s']['grad'] = [int(k in (0, 3)) for k in range(len(plots))]
@@ -3019,6 +3125,21 @@ async def next_taps(browser, saves):
             where = f'next taps ({mins} min, {"the chip up" if bank else "no chip"})'; p = await open_page(browser, None, saves[mins], False)
             await p.ev("(b)=>{__g().ui.bank.bank=b}", bank); await p.step(60)
             if (await p.ev("()=>{const b=document.getElementById('bankBtn');return !!b&&getComputedStyle(b).visibility==='visible'}")) != bool(bank): out.append(f'{where}: the chip is not as the check needs it')
+            if river():  # there the orange tag holds the words: a tap on it opens the dock with that very buy, and the whole of the road's row, words and marks, is the road's
+                await p.ev("()=>{const s=__g().s;for(let i=0;i<4&&__next()?.btn==='siteBtn';i++){const at=__next().at;if(/^s\\d/.test(at))s.st[+at.slice(1)].built=1;else s.rooms[at]=1;__step(30,1000/60)}}")  # a plot has its own price, not the tag: past those
+                await p.ev("()=>{closeSheet();lookRoom(__next()?.at||'s0',30);for(let i=0;i<6;i++)__step(60,1000/60)}")
+                a = await p.ev("()=>{const e=document.querySelector('.otag'),r=e?.getBoundingClientRect(),T=__dock().tag;return e&&getComputedStyle(e).visibility!=='hidden'?[r.left,r.top,r.width,r.height,T.btn]:null}")
+                if not a: out.append(f'{where}: no tag to tap'); await p.ctx.close(); continue
+                for spot, x, y in (('the middle of the tag', a[0] + a[2] / 2, a[1] + a[3] / 2), ('its start', a[0] + 4, a[1] + a[3] / 2), ('above it', a[0] + a[2] / 2, a[1] - 7)):
+                    await p.page.touchscreen.tap(x, y); await p.step(20); d = await p.ev("()=>{const d=__dock();return [d.open,d.tag&&d.tag.btn]}")
+                    if d != [True, a[4]]: out.append(f'{where}: a tap on {spot} leaves the dock at {d}, for {a[4]!r}')
+                    await p.ev("()=>{document.getElementById('dkX')?.click();lookRoom(__next()?.at||'s0',30);__step(90,1000/60)}")
+                for spot in ('.tl', '.dots'):
+                    at = await p.ev("(q)=>{const r=document.querySelector('#track '+q).getBoundingClientRect();return [r.left+20,r.top+r.height/2]}", spot); await p.page.touchscreen.tap(*at); await p.step(20)
+                    k = await p.ev("()=>document.getElementById('modal').classList.contains('show')?document.querySelector('#sheet .k')?.textContent:'nothing'")
+                    if k != 'the road': out.append(f'{where}: a tap on the road\'s row opens {k}')
+                    await p.ev("()=>closeSheet()"); await p.step(20)
+                await p.ctx.close(); continue
             for spot, x, y in (('the middle of the words', '(t.left+Math.min(t.right,t.left+t.width))/2', 't.top+t.height/2'), ('their start', 't.left+4', 't.top+t.height/2'), ('above them', 't.left+40', 't.top-12'), ('the marks', 'd.left+20', 'd.top+d.height/2')):
                 await p.ev("()=>closeSheet()"); await p.step(20)
                 n = await p.ev("()=>__next()?.long||''"); at = await p.ev("()=>{const t=document.querySelector('#track .tl').getBoundingClientRect(),d=document.querySelector('#track .dots').getBoundingClientRect();return [" + x + "," + y + "]}")
@@ -3289,20 +3410,25 @@ async def silent_notes(browser, saves):
 
 async def trick(browser, saves):
     """The first time it learns from being caught (src/sim/trick.ts, `?trick`), played from a new lab by catching every cheat, on both maps: ten walls, then only moved exits until three are caught, the first about halfway along its path, away from the
-    corner; the log says so once, before the first is met; the stamp and the save keep it; without the switch the first forty cheats are all walls and nothing is kept."""
+    corner; the log says so once, before the first is met; the stamp and the save keep it; somebody who misses every moved exit gets two loud ones and six in all before the walls come back; without the switch the first forty cheats are all walls and nothing is kept."""
     out = []; card = "()=>{for(let i=0;i<400;i++){const r=__g().round;if(r&&!r.done&&!r.wait&&r.items[r.i])break;__step(2,1000/60)}__step(30,1000/60);const r=__g().round,x=r.items[r.i];return x?{hack:x.hack,kind:x.kind,far:x.path?Math.abs(x.exit%x.n-(x.n-1))+Math.abs(Math.floor(x.exit/x.n)-(x.n-1)):0,n:x.n||0,said:__g().ui.notes.some(n=>n.k==='trickTurn')}:null}"
-    for q, many in (('', 40), ('?trick', 24), ('?river&trick', 16)):
-        p = await open_page(browser, None, None, True, query=q); where = f'trick ({q or "without the switch"})'; seen = []
+    for q, many, sees in (('', 40, True), ('?trick', 24, True), ('?river&trick', 16, True), ('?trick', 28, False)):
+        p = await open_page(browser, None, None, True, query=q); where = f'trick ({q or "without the switch"}{"" if sees else ", every moved exit missed"})'; seen = []
         await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');b&&b.click();__step(30,1000/60)}")
         for _ in range(140):
             r = await p.ev(card)
             if not r or len(seen) >= many: break
             if r['hack'] and r['n']: seen.append(r)
-            await p.ev("(h)=>document.getElementById(h?'bHack':'bReal').click()", r['hack']); await p.step(8)
+            await p.ev("(h)=>document.getElementById(h?'bHack':'bReal').click()", r['hack'] and (sees or r['kind'] != 'tamper')); await p.step(8)
         kinds = [r['kind'] for r in seen]; kept = await p.ev("()=>__g().s.trick||null")
         if len(seen) < many: out.append(f'{where}: only {len(seen)} cheats came')
         elif not q:
             if set(kinds) != {'phase'} or kept or any(r['said'] for r in seen): out.append(f'{where}: {kinds}, kept {kept}')
+        elif not sees:
+            at = kinds.index('tamper') if 'tamper' in kinds else 0; far = [r['far'] for r in seen[at:at + 6]]
+            if at < 10 or kinds[at:at + 6] != ['tamper'] * 6 or 'phase' not in kinds[at + 6:at + 14]: out.append(f'{where}: the cheats came as {kinds}')
+            elif min(far[:2]) <= max(far[2:]): out.append(f'{where}: the exits stood {far} cells from their corner: the first two are the loud ones')
+            if not kept or kept['exits'] or kept['dealt'] < 6: out.append(f'{where}: the save keeps {kept}')
         else:
             at = kinds.index('tamper') if 'tamper' in kinds else -1
             if at < 10 or at > 13 or set(kinds[:at]) != {'phase'} or kinds[at:at + 3] != ['tamper'] * 3 or 'phase' not in kinds[at + 3:] and many > 20: out.append(f'{where}: the cheats came as {kinds}')
@@ -3460,7 +3586,7 @@ async def round_first(browser, saves):
                     if c['up'] or not c['done'] and not c['wait']: break
                 if c['up'] != title: out.append(f'{where}: after the round came {c} ({most})')
             elif how[0] == 'c':
-                await p.ev("()=>document.getElementById('bhd').click()"); await p.step(30); c = await p.ev(now)
+                await p.ev("()=>document.getElementById('bhd').click()"); await p.step(30 if not river() or what != 'the Machine' else 480); c = await p.ev(now)  # there it is seen to light first (WORDS_AT, src/river/plan.ts)
                 if c['up'] != title: out.append(f'{where}: the bench was closed on the round, and then {c}')
             else:
                 await p.ev("()=>__step(500,100)"); b = await p.ev(now); await p.ev("()=>__step(150,100)"); c = await p.ev(now)
@@ -3753,7 +3879,7 @@ async def desks_appear(browser, saves):
             setn = ("(a)=>{const s=__g().s,x=s.st[%d];x.lvl=a[0];x.res=a[1];return __fill('%s')}" % (int(rid[1:]), rid)) if site else \
                    ("(a)=>{const s=__g().s;s.rlvl.grading=a[0];s.graders=a[1];return __fill('grading')}")
             base, step = (2, 2) if site else (3, 3)
-            async def fill(a): return [[state(b[0])] + b[1:] for b in await p.ev(setn, a)]
+            async def fill(a): return [[state(b[0])] + b[1:4] + [b[0]] for b in await p.ev(setn, a)]
             small = await fill([0, base])
             big = await fill([1, base])
             full = await fill([1, base + step])
@@ -3770,8 +3896,9 @@ async def desks_appear(browser, saves):
                 for d in (b for b in L if b[0] in DESKS):
                     for b in L:
                         if b[0] in DESKS or b[0].startswith('chair'): continue
-                        wide = 1.75 if b[0] == 'bench_long' else .3
-                        if abs(b[1] - d[1]) < .75 * d[3] + wide and -.4 < b[2] - d[2] < .95:
+                        wide = 1.75 if b[0] == 'bench_long' else .3; half = .75 * d[3] + wide
+                        if river() and '_' in d[4][5:]: half = (.2 if d[4].endswith('seat') else .55) + (.2 if b[0].startswith('robot') else wide)  # there most are stools and small tables, each as wide as its own picture
+                        if abs(b[1] - d[1]) < half and -.4 < b[2] - d[2] < .95:
                             out.append(f'desks: {b[0]} stands on or in front of a desk in {rid} ({b[1]}, {b[2]} by the desk at {d[1]}, {d[2]})'); break
         if not seen: out.append(f'desks: no room at {mins} min had a place for more desks, so nothing was checked')
         await p.ctx.close()
@@ -4143,6 +4270,17 @@ class _TaskOut:
         self.real.flush()
 
 
+# On the river (run(), on_river) every check here runs too, but for two kinds. SAME: it looks at the bench, a sheet or a sum, which know nothing of the map, so its answer can't differ.
+SAME = {'load_over', 'time_away', 'buy_tens', 'buy_fives', 'record_chips', 'bench_styles', 'bench_result', 'bench_warns', 'bench_rounds', 'round_event', 'event_price', 'why_disabled', 'machine_power', 'opening_words',
+        'compute_gauge', 'reveal_tell', 'row_details', 'room_heads', 'chip_slots', 'notes_log', 'silent_notes', 'trick', 'credits', 'messy', 'flat_look', 'look_table', 'fibre'}
+# OWN: the river has a check of its own that asks the same, in tests/river_check.py.
+OWN = {'zoom_far': 'nothing: this one looks at both maps by itself', 'bus': 'omnibus', 'trains': 'arrivals (the staff), boat (the racks), halls (where they stand)'}
+# NOT_YET: it asks after a place of today's map, and has to be given the river's. A name leaves this list when it passes there; none is to be asked less than it asks here.
+NOT_YET = {'camera': "today's home and its rows", 'frontier': "today's rows", 'campus_views': "today's quarters", 'no_train_inside': "today's rails",
+           'keeps_to_ways': "today's paths", 'grounds_hold': "today's lawns", 'crawler': 'the dish, still to come',
+           'grad_badge': "today's camera", 'workshop': "today's lawn"}
+
+
 async def at_once(checks, jobs=None):
     """Runs the checks (functions returning a coroutine) at once, at most `jobs` at a time (UI_JOBS, default 4), and
     returns [(result, printed text)] in the listed order. A check that raises returns its error as a problem."""
@@ -4151,12 +4289,14 @@ async def at_once(checks, jobs=None):
 
     async def one(check):
         async with gate:
-            buf = io.StringIO()
+            buf, t0 = io.StringIO(), time.monotonic()
             out.buf.set(buf)  # this task's own context: its prints land in buf
             try:
                 return await check(), buf.getvalue()
             except Exception as e:  # a check that throws fails, with its lines so far, and the others still report
                 return [f'check raised {type(e).__name__}: {e}'], buf.getvalue()
+            finally:
+                if os.environ.get('UI_TIMES'): out.real.write(f'{time.monotonic() - t0:6.1f} s  {getattr(check, "what", "")}\n')  # what a check costs, to deal them out by
     sys.stdout = out
     try:
         return await asyncio.gather(*(one(c) for c in checks))
@@ -4164,11 +4304,12 @@ async def at_once(checks, jobs=None):
         sys.stdout = out.real
 
 
-async def run(browser, url=None, first=(), checks=True, share=None):
+async def run(browser, url=None, first=(), checks=True, share=None, on_river=False):
     """Every check opens its own page on the virtual clock, so they run at once (at_once); the report prints in the
     listed order. `checks`: False runs only `first` (test.py --part smoke).
     `share`: (which, of how many) runs every so-manieth check, starting with that one, counted from 0 (test.py --part ui-1, ui-2, ui-3). `first`: more checks (test.py's smoke tests, returning True when they pass) to run in the same
-    pool and report before these. The frame-time check runs last, on its own."""
+    pool and report before these. The frame-time check runs last, on its own.
+    `on_river`: the same checks, on the river (test.py --part map), all but those NOT_YET names."""
     def state(m, *more):
         return subprocess.run(['node', 'src/sim/state.ts', str(m), *more, '--seed', str(golden.SEED)], cwd=HERE, text=True, capture_output=True, check=True).stdout.strip()
     mins = (6, 12, 18, 30, 45, 50, 90, 100, 190, 200, 240, 250, 330)
@@ -4179,24 +4320,34 @@ async def run(browser, url=None, first=(), checks=True, share=None):
         got = await scene(browser, url, name, save)
         print(f'ui {name:9} ' + ('ok' if not got else f'FAIL ({len(got)})'))
         return got
-    todo = [lambda name=name, save=save: scenes(name, save) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
-    todo += [lambda f=f: f(browser, saves) for f in (camera, new_lab, load_over, lounge, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
+    def named(what, f):
+        f.what = what; return f
+    todo = [named(name, lambda name=name, save=save: scenes(name, save)) for name, save in [('fresh', None)] + [(f'save{m}m', saves[m]) for m in saves if m not in (18, 30, 45, 50, 100, 190, 240, 250, 'plot 8')]]
+    todo += [named(f.__name__, lambda f=f: f(browser, saves)) for f in (camera, new_lab, load_over, lounge, time_away, buy_dots, buy_tens, buy_fives, frontier, zoom_far, zoom_labels, early_return, wall_tag, record_chips, tired, overlays, traffic, slow_pictures, picture_store, desks_appear, build_show, ninth_room, campus, trains, no_train_inside, keeps_to_ways, grounds_hold, look_taps, look_table, flat_look, fit_cycle, pinch_lift,
                                                      plant, weather, bus, inspector, crawler, messy, fibre, bench_styles, bench_result, bench_warns, bench_rounds, round_campus, round_event, exam_row, exam_scene,
                                                      grad_map, grad_queue, grad_event, event_waits, bench_foot, next_taps, event_price, toast_slots, exam_room, why_disabled, machine_power, opening_words, gauge_taps, compute_gauge, reveal_tell, small_text, row_details, next_step, hint_waits, room_heads, chip_slots, sheet_top, ending_opens, round_first, story_first, grad_badge, campus_views, outdoors, standing_picture, fullscreen, credits, notes_log, note_after, silent_notes, trick, workshop)]
+    if on_river:
+        def there(check):
+            async def go():
+                MAP.set('?river'); return await check()
+            go.what = getattr(check, 'what', ''); return go
+        names = {getattr(c, 'what', '') for c in todo}; skip = SAME | set(OWN) | set(NOT_YET); stale = sorted(skip - names)
+        if stale: return print('on the river: these are no checks:', stale) or False
+        todo = [there(c) for c in todo if c.what not in skip]
     if share is not None:
         todo = todo[share[0]::share[1]]
     results = await at_once(list(first) + (todo if checks else []))
     ok, problems = True, []
     for i, (got, text) in enumerate(results):
-        sys.stdout.write(text)
+        sys.stdout.write(re.sub(r'(?m)^ui ', 'on the river: ui ', text) if on_river else text)
         if i < len(first):
             ok &= got is True
             if isinstance(got, list):  # it raised
                 problems += got
         else:
-            problems += got
+            problems += ['on the river: ' + x for x in got] if on_river else got
     sys.stdout.flush()
-    if checks and (share is None or share[0] == 0):
+    if checks and not on_river and (share is None or share[0] == 0):
         problems += await frame_time(browser, saves)
     problems += [f'page error: {m}' for m in dict.fromkeys(PAGE_ERRORS)]
     for m in problems:

@@ -58,6 +58,7 @@ You sit on the top bank. Papers come up to you over the only bridge. One day the
 
 **Rules the plan keeps**
 
+- On a phone no taller than 700 home is drawn at 0.60 (`short` in plan.ts), so that Sorting stands whole and the edge of the next rooms shows; names keep their size, and the orange tag and a slip never show together. The founder's choice, 24 Dec.
 - Ten named things at home at 240. The bottom edge of home falls on a path (y 37.6) and cuts no room.
 - With the bench open only the top 13 to 14 tiles show: street, office, Mazes, grading. The view never moves for the bench.
 - Mazes' table is 4.3 tiles, about 72 px on a phone. Never smaller.
@@ -242,6 +243,15 @@ In the order a player meets it. The founder plays after 3, after 5, and once mor
 **May be plain at first:** the library, the great hall's ground, clinic, school and church, houses beyond the first row, the woods, the insides of the second green's rooms.
 
 **May not be plain:** home at any minute, the red of a cheat, a room going up, the crossing at morning and dusk, the Machine's arrival.
+
+**What came over last, 24 Dec** (the founder's measure: a thing comes over if the player paid for it, or a line in the game promises it; otherwise it goes):
+
+- *Data halls* (`halls.ts`): east of Circuits and below the works, drawn as on today's map, each standing before its line is said.
+- *Drawing's finished pictures* (`gallery.ts`): on easels of their own between the field and Drawing's door, one more for each level, up to three. Apart and a little turned: five in a row read as a board with the field's rules. Dark ink, never a cheat's red.
+- *The heatwave's water* (`pump.ts`): a pump on the bank behind the cooling plant, in place of the tanker; the view goes to it when it is paid for.
+- *What a room says when it passes:* each line was held against the map. Sorting's conveyor became the carts, Games' line says what the rule does, and the coffee roof moved off the grading office's three lamps. `PASS_LINES` in `tests/river_check.py` holds the list, and `words.test.ts` the things no line may name.
+- *The audit's two* come on foot, seen from home from their first step, in dark suits with "Compute Registry" over them until they are at the door.
+- *Let go:* the inspector's car, the heat's shimmer. *Still to come:* the crawlers' dish, by the archive.
 
 Today's ground goes in the release that switches this on.
 

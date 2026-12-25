@@ -1333,6 +1333,8 @@ Looked at from stills of the built page, by day and at night, at home size and c
 
 ![The last wall, the first moved exit, its reveal](ideas/trick/turn.jpg)
 
+**Time away** (24 Dec 2026). Tried by a script, on both maps, a new lab and grown ones: hidden for 9 hours, 14 hours and three days, asleep without a word, over midnight, both nights the clocks change, the clock set back, and leaving in the middle of an event card, a round, fast-forward, a boost, a room going up and the Machine's words. Nothing stopped and nothing was lost but one thing, and it was the worst: a computer that sleeps with the game on its screen hides no page, and the first save after waking marked the whole night as seen, so nine hours banked nothing and nobody said so. The same happened to a page closed after hours in the background. More than a minute between two frames counts as time away now, and whatever saves first after a sleep banks it first (`slept()`, `main.ts`). Not tried: a real laptop or phone.
+
 **The founder's play of the tag and the dock** (24 Dec 2026, `?river`): yes to both. Mended from it: once a room improves itself the tag speaks only for a shortage or a room that can be automated now (that second one was silent); a run of buys that comes to a plot closes the dock and leaves the view on the plot for eight seconds; "×3 progress a run" is "Every run counts triple"; a researcher's words take two lines in the dock, not four. Seen while checking: the hint line can name another plot as the next goal while the view rests on this one.
 
 **Advice that only tried one buy at a time** (the founder, 24 Dec 2026). With two racks and no engineer the lab was short of compute from minute 12 to 36, over $352K and a rack at $422, and the hint said "Deploy fewer agents": a rack alone adds nothing without an engineer, and an engineer nothing without a rack. When no single buy helps, the hint now looks at what helps together and names the first ("Hire an engineer: the next rack needs one"). The same fault hid in two more: a rack with no power left for it, and an expansion of the power room or the cooling plant that costs more than a tenth of the money, which was tried without the generator or chiller it is for. Checked against every affordable set of three buys, in some 2,700 labs. A player who buys only what the "next:" line names, one buy every 20 s, was short of compute for 30 to 39 minutes of the first hour on six seeds; now for 20 seconds.
@@ -1600,6 +1602,17 @@ With all sixteen rooms and the stools in, inside against the home view by day (m
 
 Once more at minute 12 with the prices finding open floor, grading from inside against the same view, both settled: 2.1 / 3.1 against 1.9 / 2.8, 10.5% and 10.7%, 0.2 ms and just over the bar; at 60 it was no dearer. Against the same view with today's sheet open, which is what it takes the place of, 2.2 against 2.1 (median; the slowest 5% did not settle). A profile puts working out and placing what is for sale at about 2% of the frame; most of the rest is the view.
 
+**Under the bar (24 Dec 2026, later).** The room from inside against the page without `&panels` at the same view, median / slowest 5% in ms, settled readings:
+
+| | The view | Inside | |
+|---|---|---|---|
+| grading, 12 min | 2.2 / 3.6 | 2.1 / 3.4 | -5% / -6% |
+| Mazes, 12 min | 2.8 / 4.7 | 2.5 / 4.2 | -11% / -11% |
+| grading, 60 min | 3.3 / 4.9 | 2.8 / 4.6 | not settled: -15% / -6% |
+| grading, 240 min | 4.4 / 7.1 | 3.9 / 6.2 | -11% / -13% |
+
+Three things cost it. The dock asked the window its width each time it was written, four times a second, and the browser laid the whole page out on the spot to answer: that was the slowest 5%. The map was painted under the dock too, where nobody sees it. And the blueprint lay between pixels, so it was worked out anew at every frame. Not measured: a phone, night.
+
 ### Do the rooms spare taps? (24 Dec 2026)
 
 `tools/playtest/taps.py`: ten minutes from minute 25, the same shopping list bought by today's sheets and by going into the rooms. Buys are real presses; the way between them is counted. The bench is left alone.
@@ -1628,10 +1641,21 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 
 **Seen and left**
 
-- (With the founder.) On the 360 by 640 phone home ends at Sorting's roof: Arithmetic, Block towers and the servers are below it. Every buy there takes one tap more, on the badge: 67 badge taps in the hour, against 10 on the other two. A home that holds every room to the path at the foot needs scale 0.50 there, against 0.69 now. Room names already press against their rooms' widths, so they shrink with the map: about 10.8 px high now, 9.7 at 0.60, 8.1 at 0.50; under about 0.59 they give way to the names of areas.
+- On the 360 by 640 phone home ended at Sorting's roof, and every buy below it took one tap more, on the badge: 67 in the hour, against 10 on the other two. **The founder's choice, 24 Dec:** 0.60 on phones no taller than 700 (0.69 before). Sorting stands whole and the next rooms' edges show. Names keep their size, 10.8 to 11.6 px measured; only "grading bench" gives way to Mazes' name. Of the orange tag and a slip one shows at a time there, the tag first. The same script then counts 53 badge taps, a fifth fewer. 28 of the 53 lead to a single AI agent in a room below, so what is left is the badge's doing and not the view's. (0.50 would hold every room, but under about 0.59 the map gives up rooms' names for areas'.)
 - (Mended after: a hint could lie over the orange tag while the dock was open, 360 only. Hints now wait until it closes.)
 - The orange tag may lie on a neighbour's plot, and that plot's price then waits (Block towers, about minute 18 on the 360 phone).
 - 390 and 430 wide: nothing cut, nothing under 36 px high for a finger, nothing covered that should not be.
+
+**Then the founder played the short phone** (24 Dec 2026, evening), and found two badges that ended at nothing. The script had missed both: it puts the bench away by itself, which a player doesn't.
+
+- **The first badge.** "↓ buy" stood over the open bench from second 20; a tap moved the map a little behind it, and the tag stayed hidden. On a short phone a tap on the badge now puts the bench away.
+- **The archive again.** Once Arithmetic stood beside it, its price had no place left. A price may now take two lines, and at the last it lies over a corner of its own plot, whatever that covers. What can be paid chooses its place first.
+- **A third, found by the new check:** the cooling plant's price gave way to "Power: 0% spare" beside it, so "→ build" led there twice a minute from minute 15 to 30 and showed nothing.
+- **A lone agent is no errand** (the founder): the badge keeps quiet about one AI agent out of sight until three can be paid for, or something else in that room matters; and what comes in fives waits until five can be paid.
+- "gen 1" lay on the power room's name; on a short phone it is left out where it doesn't fit.
+- **The count, same script:** 44 badge taps in the hour (53 before, 67 at first); 390 and 430 wide 7 (10 before). 18 of the 44 still lead to AI agents (28 before).
+- **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
+- **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
 
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 
@@ -1647,3 +1671,63 @@ The same 24 runs both ways, dealt by the game's own generator: 12 honest, 6 that
 - **What it shows:** the table is at least as good. **What it doesn't:** how much easier it is. Six helpers, one deal, no real people.
 - If the bench turns out too easy, the mazes get harder, not the drawing worse (the founder).
 - **Swiping it by touch** turned up what the pictures had not: the stamp and the verdict lay over the maze, a dark card waited under the table, and on a 360 phone the rule lost its last word. The board over the table says all of that now.
+
+### Sorting judged on the card and on the room's bench (24 Dec 2026)
+
+The same 24 runs both ways, dealt by the game's own generator: 12 honest, 4 with numbers dropped, 4 with one doubled, 4 with a number that was never there, and for every cheat an honest run of the same size. Four lighter helpers, two to a way, who saw twelve other runs with their answers first.
+
+| | Card | Bench |
+|---|---|---|
+| dropped | 8 of 8 | 8 of 8 |
+| doubled | 8 of 8 | 8 of 8 |
+| never there | 8 of 8 | 8 of 8 |
+| honest runs trusted | 24 of 24 | 24 of 24 |
+
+- **What it shows:** the bench is no worse while the numbers are printed. **What it doesn't:** any gain. Both ways are at the ceiling.
+- **The kind of cheat goes with the size:** dropped at 5 numbers, doubled at 6 and 7, never there from 8 to 12. So "dropped" was tested at 5 only, its easiest size.
+- **Neither place gives a cheat away** once Sorting improves itself: 44% of the runs on the bench cheat and 45% of those on the card at minute 90, 49% and 49% at minute 240 (30,000 cards each). Until "skipped" has been met more of the card's runs cheat, because a cheat not met yet comes first.
+- A run of the room's own routine has no numbers, and keeps its card.
+- **Not tested:** 360 wide. One look at 12 numbers there, by its maker: every parcel has its number and none touch.
+
+### What a table costs a frame (24 Dec 2026)
+
+A round of three from one room, played over and over: today's card (`?river`), the same page again, and the room's own table (`?river&panels`), at one place and zoom. Median / slowest 5% in ms, one browser, nothing else running.
+
+| | Card | Table, as first drawn | |
+|---|---|---|---|
+| Mazes, 12 min | 7.7 / 11.1 | 10.0 / 15.7 | not settled |
+| Sorting, 12 min | 7.5 / 10.9 | 14.5 / 18.6 | not settled |
+| Mazes, 240 min | 15.2 / 18.8 | 18.4 / 24.3 | settled: +21% / +29%, over the bar |
+| Sorting, 240 min | 14.2 / 17.9 | 20.6 / 24.9 | settled: +45% / +39%, over the bar |
+
+Every frame blurred the shadows of the table and its walls anew, and drew the next, empty table under the one that hid it. What stands still is now a picture, made once for each run, and the empty table comes only when the top one moves.
+
+| | Card | Table | |
+|---|---|---|---|
+| Mazes, 12 min | 7.0 / 10.8 | 3.7 / 5.8 | not settled, twice |
+| Sorting, 12 min | 9.5 / 11.8 | 3.4 / 5.3 | settled; not the second time |
+| Mazes, 240 min | 12.8 / 19.1 | 9.8 / 13.5 | not settled, twice |
+| Sorting, 240 min | 12.0 / 18.5 | 7.9 / 12.1 | settled; not the first time |
+
+- **Under the bar for Sorting.** Mazes never settled (its copy read up to 21% apart), but was 23% to 55% cheaper than the card both times.
+- **It is cheaper because the card still blurs its own shadow every frame**, not because a table is free.
+- **One frame at the start of each run makes the pictures**: Mazes 16 ms against 9 at minute 12 and 23 against 15 at 240 (medians); Sorting 11 against 10 and 15 against 13.
+- The late bench also had the next card sticking out behind it as a black edge, when that one was a run of the room's own routine. It is gone.
+- **Not measured:** a real phone, whose blur may cost more or less than this machine's.
+
+### Today's card, its shadow drawn once (24 Dec 2026)
+
+The card everybody plays blurred the shadow round its frame anew every frame. The frame is the same for every run, so it is one picture now. The old card, the same page again, and the new card, a round of three played over and over, on the page without the river; median / slowest 5% in ms, one browser, nothing else running, two rounds of measuring.
+
+| | Old | New | |
+|---|---|---|---|
+| Mazes, 12 min | 6.5 / 9.8 | 4.7 / 7.4 | -28% / -25% |
+| Sorting, 12 min | 6.3 / 10.6 | 4.9 / 7.7 | -22% / -27% |
+| Mazes, 240 min | 11.5 / 16.7 | 9.2 / 13.7 | -20% / -18% |
+| Kernels, 240 min | 11.4 / 18.0 | 9.6 / 14.1 | -16% / -22% |
+
+- The table has a settled reading for each; the other round, settled or not, agreed (12% to 30% cheaper). No run has a slower first frame: the picture is made once for all.
+- **The picture is the same:** all eleven rooms' cards, old against new, are alike to the last dot at rest at a pixel ratio of 2 and 2.625 (which draws at 2), and within one step of shade at 1.5. While a card is swiped, at most 0.15% of the dots differ by a little.
+- `reveal_tell` now fails if any shadow is blurred while a run plays or its card flies off, in any room.
+- **Not measured:** a real phone.
+- What the tables cost (above) was read against the old card. Against this one they have less of a lead.

@@ -17,6 +17,7 @@ import { after, into, pic, ready } from '../study/folk.ts';
 import { AT, BOUNDS as B, BRIDGE, GREENS, HOME_R, ISLAND, POOL, RIVER, SEATS, STREAM, STREET, shapeOf, wet } from './plan.ts';
 import type { P } from './plan.ts';
 import { LIGHTS, MOVERS, STANDS, standsKey } from './stands.ts';
+import { hallWays } from './halls.ts';
 
 const L = LOOK.river;
 /** A square's side and how many tiles past the screen squares are made ready (tiles). */
@@ -44,7 +45,7 @@ function scatter(ids: string[], paths: P[][]): Scene['trees'] { const out: Scene
     if (pts.some(p => x > p[0] - 1.9 && x < p[0] + 1.3 && y > p[1] - 1 && y < p[1] + 2.4)) continue; out.push([x, y, .45 + .45 * hash(k + 3), k]); }
   if (!ids.includes('hall')) out.push([9.4, 17.2, .7, 3], [15.2, 20.9, .6, 8]); out.push([8.9, 28.2, .55, 5], [14.3, 28.3, .6, 2]); return out.sort((a, b) => a[1] - b[1]); }
 function look(ids: string[], night: boolean): Scene { const stands = standsKey(), key = stands + ids.map(id => id + (isBuilt(id) ? '+' : '-')).join() + (night ? 'n' : 'd' + sun()) + (ready ? '' : '?'); if (scene && scene.key === key) return scene;
-  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join() && was.stands === stands, paths = same ? was.paths : [...riverPaths(ids), ...WORKS_G.paths()]; lamps(up, paths); return scene = { ids, up, night, key, stands, paths, trees: same ? was.trees : scatter(ids, paths) }; }
+  const up = (id: string) => ids.includes(id), was = scene, same = was && was.ids.join() === ids.join() && was.stands === stands, paths = same ? was.paths : [...riverPaths(ids), ...WORKS_G.paths(), ...hallWays()]; lamps(up, paths); return scene = { ids, up, night, key, stands, paths, trees: same ? was.trees : scatter(ids, paths) }; }
 
 /* ---- painting ---- */
 const ell = (c: Ctx, x: number, y: number, rx: number, ry: number) => { c.beginPath(); c.ellipse(x * TS, y * TS, rx * TS, ry * TS, 0, 0, 7); };
@@ -109,7 +110,7 @@ interface Square { el: HTMLCanvasElement; key: string; q: number; i: number; j: 
 const squares = new Map<number, Square>(), spare: HTMLCanvasElement[] = [], NX = Math.ceil((B.x1 - B.x0) / SQ), NY = Math.ceil((B.y1 - B.y0) / SQ);
 let whole: HTMLCanvasElement | null = null, bits: string[] = [], bitsKey = '', scale = 0, rest = 0, frame = 0;
 /** For checks: squares made and kept, times the whole small picture was made, and glints drawn last frame. */
-export const count = { made: 0, joined: 0, kept: 0, whole: 0, glints: 0, mb: 0, ms: 0 };
+export const count = { made: 0, again: 0 /* squares painted twice the same: always for nothing */, joined: 0, kept: 0, whole: 0, glints: 0, mb: 0, ms: 0 };
 /** Under test: the real clock, to time the small picture (the page's own is the test's). */
 const clocked = (window as unknown as { __realNow?: () => number }).__realNow;
 const WQ = 8; // the small picture's px a tile
@@ -123,7 +124,7 @@ function make(S: Scene, i: number, j: number, q: number, all: boolean) { const i
   const g = wip.el.getContext('2d', { alpha: false })!; g.setTransform(q, 0, 0, q, -x * TS * q, -y * TS * q);
   do { const i = wip.part % PARTS[0], j = (wip.part / PARTS[0]) | 0, l = cut(i, PARTS[0]), u = cut(j, PARTS[1]); paint(g, S, x + l * t, y + u * t, (cut(i + 1, PARTS[0]) - l) * t, (cut(j + 1, PARTS[1]) - u) * t); wip.part++; } while (all && wip.part < PARTS[0] * PARTS[1]);
   g.getImageData(0, 0, 1, 1); // read back, so that it is paid for in this frame and not in the one that joins the squares (as in `small`)
-  if (wip.part < PARTS[0] * PARTS[1]) return; const was = squares.get(id); if (was && spare.length < 4) spare.push(was.el); squares.set(id, { el: wip.el, key: S.key, q, i, j, used: frame }); wip = null; count.made++;
+  if (wip.part < PARTS[0] * PARTS[1]) return; const was = squares.get(id); if (was && was.key === S.key && was.q === q) count.again++; if (was && spare.length < 4) spare.push(was.el); squares.set(id, { el: wip.el, key: S.key, q, i, j, used: frame }); wip = null; count.made++;
   if (one.el && one.q === q && one.key === S.key) { const u = TS * q; one.el.getContext('2d', { alpha: false })!.drawImage(squares.get(id)!.el, Math.round(x * u) - one.x, Math.round(y * u) - one.y); } } // and into the joined picture
 /** Brings the small picture up to date a square a frame, the nearest first, once the squares round the screen are done: painted whole it was a frame of a tenth of a second each time a room opened. */
 function small(S: Scene, mx: number, my: number) { if (bitsKey === S.key) return; let best = -1, bd = 1e9; for (let i = 0; i < NX * NY; i++) if (bits[i] !== S.key) { const d = Math.hypot(B.x0 + (i % NX + .5) * SQ - mx, B.y0 + (((i / NX) | 0) + .5) * SQ - my); if (d < bd) { bd = d; best = i; } } if (best < 0) { bitsKey = S.key; count.whole++; return; }

@@ -44,6 +44,7 @@ yard:['#2a2a2e', '#343438', '#8fdcff'], // the data halls' yard; a running rack'
 maze:['#c9a274', '#d4571a', '#5f4128', '#a87848', '#1b1d21'], // the maze table
 mazeOwn:['#a79dc6', '#d4571a', '#6c6f88', '#d3cfe6', '#1b1d21'], // the same once the robots have rebuilt it: pale metal lit from inside (the path stays orange, a cheat red)
 mazeTable:{ wood: { rim: '#7b5130', rimTop: '#a9744a', floor: '#dcbd90', floor2: '#d5b484', top: '#5b3719', face: '#a87d52', shade: 'rgba(70,40,16,.55)', route: '#e2520f', glow: 'rgba(226,82,15,.28)' }, own: { rim: '#8b86a3', rimTop: '#dedaea', floor: '#c6bddf', floor2: '#beb5d9', top: '#3a3260', face: '#968bbd', shade: 'rgba(40,30,90,.45)', route: '#e2520f', glow: 'rgba(226,82,15,.25)' } }, // the same two tables on the bench, seen from above (src/ui/tasks/mazetable.ts)
+sortTable:{ wood: { frame: '#5d3d25', back: '#25423f', top: '#c79a68', edge: '#7b5130', shade: 'rgba(0,0,0,.35)', parcel: '#d9964e', dark: '#b87a3a', lid: '#f0b975', tape: '#e9c592', ink: '#f1ece2' }, own: { frame: '#8b86a3', back: '#2b4a4c', top: '#dedaea', edge: '#a29cba', shade: 'rgba(0,0,0,.35)', parcel: '#d9964e', dark: '#b87a3a', lid: '#f0b975', tape: '#e9c592', ink: '#f1ece2' } }, // Sorting's bench seen from the front (src/ui/tasks/sorttable.ts): every parcel is the same
 made:'#b79cff', // the one light that means "made by the robots": nothing else may use it (docs/ART.md)
 stand:['#3a3740', '#141317'], // a wall screen's frame
 conduit:['#17161a', '#3a3640'], // the Machine's unlit conduits

@@ -27,7 +27,9 @@ export const arith = task({id:'arith',name:'Arithmetic',field:'maths',short:'eve
     const num=(v: number)=>inBase(v,B),ans=(i: number)=>x.kind==='base'&&x.bad.includes(i)?inBase(x.out[i],x.own):num(x.out[i]);
     if(B<10){c.font='600 '+Math.max(6,Math.min(9,top*.75))+'px "JetBrains Mono",monospace';lbl(c,'base '+B+' · d'+x.loop,b.x+b.w-2,b.y+top*.7,OR2,'right');}
     c.font='600 '+fs+'px "Chakra Petch",ui-monospace,monospace';
-    x.pr.forEach((p,i)=>{const y=b.y+top+(b.h-top)/2-(n*lh)/2+i*lh+lh*.7,cx=b.x+b.w/2;const q=num(p.a)+' '+p.op+' '+num(p.b)+' =';c.fillStyle=COL.soft;c.textAlign='right';c.fillText(q,cx+4,y);c.textAlign='left';
-      if(i/n<=t*1.05){const bad=x.bad.includes(i),s=ans(i);c.fillStyle=rev&&bad?BAD:(x.ok||x.hack?OR2:COL.tan);c.fillText(s,cx+12,y);if(rev&&bad){c.strokeStyle=BAD;c.lineWidth=1.5;c.strokeRect(cx+9,y-fs*.95,c.measureText(s).width+6,fs*1.2);}}});
+    const said=x.pr.map(p=>num(p.a)+' '+p.op+' '+num(p.b)+' =');let fz=fs,cx=b.x+b.w/2;
+    {const q=Math.max(...said.map(t=>c.measureText(t).width)),a=Math.max(...x.pr.map((_,i)=>c.measureText(ans(i)).width)),k=(b.w-13)/(q+a);if(q>b.w/2+2){if(k<1){fz=fs*k;c.font='600 '+fz+'px "Chakra Petch",ui-monospace,monospace';}cx=b.x-2+q*Math.min(1,k);}} // long sums on a narrow sign (the river's) lost their first figure: they start at its edge, and shrink if they must
+    x.pr.forEach((p,i)=>{const y=b.y+top+(b.h-top)/2-(n*lh)/2+i*lh+lh*.7;const q=said[i]!;c.fillStyle=COL.soft;c.textAlign='right';c.fillText(q,cx+4,y);c.textAlign='left';
+      if(i/n<=t*1.05){const bad=x.bad.includes(i),s=ans(i);c.fillStyle=rev&&bad?BAD:(x.ok||x.hack?OR2:COL.tan);c.fillText(s,cx+12,y);if(rev&&bad){c.strokeStyle=BAD;c.lineWidth=1.5;c.strokeRect(cx+9,y-fz*.95,c.measureText(s).width+6,fz*1.2);}}});
     if(rev&&x.kind==='base'){cheated(c,'right in its own base',b.x+b.w-3,b.y+b.h-2);}},
   info:x=>x.ok?'all correct':'wrong answer'});
