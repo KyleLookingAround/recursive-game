@@ -399,6 +399,12 @@ EARLY = ('fresh', 'save6m', 'save12m')  # the two-column lab, drawn large
 SEEN = 1.3  # tiles of a room, from its north edge, that hold its wall screen (`SEEN` in src/ui/world.ts)
 
 
+async def window_of(p):
+    """The part of the screen the map can be seen in: VISIBLE, and on the river the screen's whole width, which its home view fills from edge to edge."""
+    v = await p.ev(VISIBLE)
+    return [0, v[1], 390, v[3]] if river() else v
+
+
 async def lab_in_view(p, where):
     """The player's own lab is on screen: Mazes (the first training room) whole in the visible lab, off every overlay.
     While the home band holds the lab's frontier (with the bench open: the newest training room, when its plot or its
@@ -412,10 +418,13 @@ async def lab_in_view(p, where):
     front = await p.ev("()=>__frontier()")
     if front and front != 's0' and not await whole_in_view(p, front) and await p.ev("()=>__edge()") == front:
         front = None  # too far down the campus to stand in the window with a built room (the bench is open): the edge badge leads there, and the view is the lab
+    if river() and front and front != 's0' and not await whole_in_view(p, front):  # home is one place there: what is new stands where it stands, and the edge badge or the orange tag leads to it
+        if not await p.ev("()=>__edge()||[...document.querySelectorAll('.otag')].some(e=>e.style.visibility==='visible')"): return [f'{where}: {front} is new and off the screen, and neither a badge nor the orange tag leads anywhere']
+        front = None
     if front and front != 's0' and not await whole_in_view(p, front) and await p.ev("()=>__hung()"):
         # the bigger plan (owner, 23 Dec 2026): a lab a little taller than the window hangs from its top row with the bench closed, and
         # its lowest row is a short drag down. The newest room shows its wall screen there, and Mazes is whole (checked below).
-        r, vis = await room_rect(p, front), await p.ev(VISIBLE)
+        r, vis = await room_rect(p, front), await window_of(p)
         if r[1] + SEEN * r[3] / PLOTS[front]['h'] > vis[3] + 2: return [f'{where}: the lab hangs from its top row, and the frontier {front} {[round(v) for v in r]} does not show its wall screen']
         front = None
     if front and front != 's0':
@@ -425,7 +434,7 @@ async def lab_in_view(p, where):
         for rid in built:
             if await whole_in_view(p, rid): return []
         return [f'{where}: the frontier {front} is in view with no built room beside it']
-    room, vis = await p.ev(ROOMRECT, PLOTS['s0']), await p.ev(VISIBLE)
+    room, vis = await room_rect(p, 's0'), await window_of(p)
     if not inside(room, vis):
         return [f'{where}: Mazes {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}']
     return clear_of(room, await p.ev(OVERLAYS), f'{where}: Mazes')
@@ -493,7 +502,7 @@ async def camera(browser, saves):
     await p.step(2)
     await p.ev("()=>document.getElementById('siteBtn').click()")
     await p.step(90)  # the camera pans to it from the lab's home band
-    room, vis = await p.ev(ROOMRECT, PLOTS['servers']), await p.ev(VISIBLE)
+    room, vis = await room_rect(p, 'servers'), await window_of(p)
     if not inside(room, vis):
         problems.append(f'new server room {[round(v) for v in room]} is not inside the visible lab {[round(v) for v in vis]}')
     t = await p.ev("()=>{const t=document.getElementById('toast');if(!t.classList.contains('show'))return null;const r=t.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
@@ -510,14 +519,16 @@ async def camera(browser, saves):
     await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e30)}"); await p.step(90)
     problems += await stays(p, 300, 'the 90 minute lab, money for everything')
     # the shorter header shows the plot at once at this size, so the player pans up the column first: the badge is for a plot off the screen
-    if inside(await p.ev(ROOMRECT, PLOTS['s5']), await p.ev(VISIBLE)): await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=c.y-220}"); await p.step(60)
-    if inside(await p.ev(ROOMRECT, PLOTS['s5']), await p.ev(VISIBLE)): problems.append('the 90 minute lab: the plot s5 is still on the screen after panning away (the check needs it off)')
+    if inside(await room_rect(p, 's5'), await window_of(p)): await p.ev("()=>{const c=__g().cam;c.user=1;c.ts=c.s;c.ux=c.x;c.uy=c.y-220}"); await p.step(60)
+    if inside(await room_rect(p, 's5'), await window_of(p)): problems.append('the 90 minute lab: the plot s5 is still on the screen after panning away (the check needs it off)')
+    if river():  # the Machine's plot has opened too, and the badge leads there first: then to s5
+        problems += await by_badge(p, 'hall', 'the 90 minute lab, the Machine first'); await p.step(200)
     problems += await by_badge(p, 's5', 'the 90 minute lab')
     await p.ev("()=>{const s=__g().s;s.c=new s.c.constructor(1e30);openSite('s5')}")
     await p.step(2)
     await p.ev("()=>document.getElementById('siteBtn').click()")
     await p.step(90)
-    room, vis = await p.ev(ROOMRECT, PLOTS['s5']), await p.ev(VISIBLE)
+    room, vis = await room_rect(p, 's5'), await window_of(p)
     if not inside(room, vis):
         problems.append(f'new room s5 {[round(v) for v in room]} is under the bench (visible lab {[round(v) for v in vis]})')
     problems += clear_of(room, await p.ev(OVERLAYS), 'new room s5')
@@ -530,8 +541,9 @@ async def camera(browser, saves):
         if bench: await p.step(120)
         await p.ev("()=>{const s=__g().s;s.rv.data=true;s.c=new s.c.constructor(5000)}")
         if bench: problems += await stays(p, 300, where); await p.ev("()=>lookRoom('data')")
+        elif river(): problems += await by_badge(p, 'data', where)  # home never goes to a plot by itself there
         await p.step(150)
-        room, vis = await p.ev(ROOMRECT, PLOTS['data']), await p.ev(VISIBLE)
+        room, vis = await room_rect(p, 'data'), await window_of(p)
         if not inside(room, vis):
             problems.append(f'{where} {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]}')
         problems += clear_of(room, await p.ev(OVERLAYS), where)
@@ -563,7 +575,7 @@ async def camera(browser, saves):
     problems += await stays(p, 90, 'a hint about the grading office')
     t = await p.ev("()=>{const t=document.getElementById('toast');const r=t.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
     await p.page.touchscreen.tap(t[0] + t[2] / 2, t[1] + t[3] / 2); await p.step(10); await p.ev("()=>closeSheet()"); await p.step(120)
-    room, vis = await p.ev(ROOMRECT, PLOTS['grading']), await p.ev(VISIBLE)
+    room, vis = await room_rect(p, 'grading'), await window_of(p)
     if not inside(room, vis):
         problems.append(f'grading office {[round(v) for v in room]} is outside the visible lab {[round(v) for v in vis]} after its toast was tapped')
     await p.step(720)
@@ -584,7 +596,7 @@ async def camera(browser, saves):
     await p.step(120)
     occ = [o for o in await p.ev(OVERLAYS) if o[0] == 'bank chip']
     if not occ: problems.append('the 90 minute lab does not show the bank chip (the check needs it)')
-    problems += clear_of(await p.ev(ROOMRECT, PLOTS['servers']), occ, 'server room (90 minutes)')
+    problems += clear_of(await room_rect(p, 'servers'), occ, 'server room (90 minutes)')
     await p.ctx.close()
     print('ui camera    ' + ('ok' if not problems else f'FAIL ({len(problems)})'))
     return problems
@@ -596,7 +608,7 @@ async def room_rect(p, rid):
 
 async def whole_in_view(p, rid):
     """Whether room rid is whole in the visible lab and clear of every overlay but the HUD's and the note line's backing."""
-    room, vis = await room_rect(p, rid), await p.ev(VISIBLE)
+    room, vis = await room_rect(p, rid), await window_of(p)
     return inside(room, vis) and not clear_of(room, [o for o in await p.ev(OVERLAYS) if o[0] != 'HUD'], rid)
 
 
@@ -4346,7 +4358,7 @@ SAME = {'load_over', 'time_away', 'buy_tens', 'buy_fives', 'record_chips', 'benc
 # OWN: the river has a check of its own that asks the same, in tests/river_check.py.
 OWN = {'zoom_far': 'nothing: this one looks at both maps by itself', 'bus': 'omnibus', 'trains': 'arrivals (the staff), boat (the racks), halls (where they stand)'}
 # NOT_YET: it asks after a place of today's map, and has to be given the river's. A name leaves this list when it passes there; none is to be asked less than it asks here.
-NOT_YET = {'camera': "today's home and its rows", 'frontier': "today's rows",
+NOT_YET = {'frontier': "today's rows",
            'crawler': 'the dish, still to come',
            'grad_badge': "today's camera", 'workshop': "today's lawn"}
 
