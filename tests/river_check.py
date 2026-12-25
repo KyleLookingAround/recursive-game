@@ -508,7 +508,7 @@ async def badges(browser, saves):
     "buy" and "build" end with that place's name and price, the dock or a sheet, unless the advice has turned to something else meanwhile. A sign at the screen's edge is tapped too, and opens the dock on what it says. (The first badge of a new game stood over the open bench, and the tag it led to lay under it; the archive's plot had no room for its price.)
     And the taps of that half hour are counted."""
     ctx, p, errors = await open_page(browser, None, '?river', bench=True, size=(360, 640)); q = {'done': False}
-    await p.evaluate("()=>{window.__B={n:0,bad:[],kinds:{},next:0,idle:0}}")
+    await p.evaluate("()=>{window.__B={n:0,bad:[],kinds:{},next:0,idle:0,turned:0}}")
     for _ in range(400):
         q = await p.evaluate('''()=>{const B=__B,E=document.getElementById('edge'),$=id=>document.getElementById(id),seen=e=>!!e&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1,sheet=()=>$('modal').classList.contains('show'),t0=performance.now();
           for(let i=0;i<60&&__g().s.t<1800;i++){const g=__g(),s=g.s,r=g.round;
@@ -518,7 +518,7 @@ async def badges(browser, saves):
             if(!E.classList.contains('hid')&&!E.classList.contains('calm')&&s.t>B.next){const id=__edge(),says=E.textContent,m=(s.t/60).toFixed(1),was=g.ui.open,led=__next()?.long;B.next=s.t+12;B.n++;B.kinds[says.slice(1)]=(B.kinds[says.slice(1)]||0)+1;E.click();__step(110,1000/60);
               const on=__boards().on.filter(b=>b.id===id&&b.text&&b.box[0]>=0&&b.box[0]+b.box[2]<=innerWidth),priced=on.some(b=>/\\$/.test(b.text))||__dock().open||sheet();
               const L=__lay[id],c=__g().cam,f=__free,x=L&&(L.x*22-c.x)*c.s,y=L&&(L.y*22-c.y)*c.s,w=L&&L.w*22*c.s,h=L&&L.h*22*c.s,part=L?Math.max(0,Math.min(x+w,innerWidth)-Math.max(x,0))*Math.max(0,Math.min(y+h,f.bottom)-Math.max(y,f.top))/w/h:1;
-              if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced&&__next()?.long===led)B.bad.push(says+' at minute '+m+', to '+id+(was?' with the bench open':'')+': no price, dock or sheet');else if(part<.5)B.bad.push(says+' at minute '+m+', to '+id+': '+Math.round(part*100)+'% of it in view');
+              if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced&&__next()?.long!==led)B.turned++;else if(/buy|build/.test(says)&&id&&id[0]!=='@'&&!priced)B.bad.push(says+' at minute '+m+', to '+id+(was?' with the bench open':'')+': no price, dock or sheet');else if(part<.5)B.bad.push(says+' at minute '+m+', to '+id+': '+Math.round(part*100)+'% of it in view');
               if(__g().cam.user===1)$('zFit').click();continue}
             const sg=document.querySelector('.esign');if(seen(sg)){const q=__dock().sign,says=sg.textContent;B.kinds.sign=(B.kinds.sign||0)+1;sg.click();__step(2,1000/60);if(!document.querySelector('#evc.show')&&(!__dock().open||q&&__dock().tag?.btn!==q.btn))B.bad.push('sign "'+says+'" at minute '+(s.t/60).toFixed(1)+' does not open the dock on it');__step(26,1000/60);continue}
             const tag=document.querySelector('.otag');if(seen(tag)&&!tag.classList.contains('dark')){tag.click();__step(26,1000/60);continue}
@@ -528,8 +528,9 @@ async def badges(browser, saves):
             __step(16,250);if(performance.now()-t0>4000)break}
           return {done:__g().s.t>=1800,t:__g().s.t/60,...B}}''')
         if q['done']: break
-    await ctx.close(); print(f"  river, the badges of the first {q['t']:.0f} minutes on a small phone: {q['n']} taps, {q['kinds']}")
+    await ctx.close(); print(f"  river, the badges of the first {q['t']:.0f} minutes on a small phone: {q['n']} taps, {q['kinds']}, the advice turned on the way {q['turned']} times")
     if not q['done']: errors.append(f"river, the badges: only minute {q['t']:.0f} was reached")
+    if q['turned'] > 3: errors.append(f"river, the badges: {q['turned']} of {q['n']} led to a place where nothing was named any more; the advice may turn on the way now and then, not so often")
     if q['n'] < 5: errors.append(f"river, the badges: only {q['n']} were tapped, so this looked at nothing")
     return errors + ['river, a small phone: the badge ' + x for x in q['bad']]
 
@@ -943,10 +944,18 @@ async def dock(browser, saves):
             if two != one: out.append(f"a second tap at once bought again after \"{b['says']}\"")
             buys += 1
         if buys < 2: out.append(f'only {buys} buys in a row, so the check proves little')
+        # a drumming thumb: ten taps a second for four seconds buy nothing that has not stood there for half a second
+        drum = await p.evaluate("()=>{const s=__g().s,o=[],B=document.getElementById('dkB'),N=document.getElementById('dkN');if(!__dock().open)document.querySelector('.otag,.esign').click();__step(2,1000/60);let was='',at=0;for(let i=0;i<240&&__dock().open;i++){s.c=s.c.max(1e12);const w=N.textContent+B.textContent;if(w!==was){was=w;at=i;}if(i%6===0){const n=__spent();B.click();if(__spent()>n)o.push(i-at);}__step(1,1000/60);}return o}")
+        if len(drum) < 3 or min(drum) < 28: out.append(f'a drumming thumb: bought after {drum} frames of the same words; 30 is half a second')
     await ctx.close(); ctx, p, more = await open_page(browser, saves[60], '?river'); errors += more; step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
     await step(120); a = await p.evaluate(look)
     if a['orange']:
-        await p.touchscreen.tap(*mid(a['orange'])); await step(60); await p.evaluate("()=>{__g().s.c=__g().s.c.mul(0).add(1);__eventDue()}"); await step(300); b = await p.evaluate(look)
+        await p.touchscreen.tap(*mid(a['orange'])); await step(60); await p.evaluate("()=>{__g().s.c=__g().s.c.mul(0).add(1)}"); await step(40); b = await p.evaluate(look)
+        if b['open']: out.append(f"it stays open on what can no longer be paid for ({b['says']!r})")
+        await step(240); a = await p.evaluate(look)  # the tag is dark now: opened from there the dock says when
+        if not a['orange'] or a['tag']['ok']: out.append(f"no dark tag without the money ({a['tag']})")
+        else: await p.touchscreen.tap(*mid(a['orange'])); await p.evaluate("()=>{__eventDue();for(let i=0;i<30;i++){__g().s.c=__g().s.c.mul(0).add(1);__step(10,1000/60)}}")  # the lab earns it back in five seconds
+        b = await p.evaluate(look)
         if not b['open'] or b['tag']['ok'] or 'Buy' in b['says'] or '$' not in b['says']: out.append(f"without the money the dock says {b['says']!r}")
         elif (was := await p.evaluate("()=>__spent()")) != (await p.touchscreen.tap(*mid(b['buy'])), await step(5), await p.evaluate("()=>__spent()"))[2]: out.append('without the money it bought')
         if b['card']: out.append('an event card opened over the dock')
@@ -987,15 +996,30 @@ async def reasons(browser, saves):
 
 
 async def rests(browser, saves):
-    """What ends a run of buys, and what speaks after the first loop (the founder, 24 Dec 2026). A run that comes to a plot rests there: the dock closes and the plot is whole in view, for a few
+    """What ends a run of buys, and what speaks after the first loop (the founder, 24 and 25 Dec 2026). A run that comes to a plot that can be paid for turns to it, in the same dock, and "Buy it" builds it. If it is still being saved for the run rests there: the dock closes and the plot is whole in view, for a few
     seconds, with the hint line naming that plot or nothing, and then the view goes home. Once a room improves itself the tag says two things only: a shortage's advice, and a room that can be automated now."""
     out = []; save = golden.sh('node', 'src/sim/state.ts', '240', '--plot', '3', '--seed', '1').strip(); ctx, p, errors = await open_page(browser, save, '?river'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
     mid = "e=>{const r=document.querySelector(e).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}"; cam = lambda: p.evaluate("()=>[__g().cam.x,__g().cam.y]")
     at = "id=>{const c=__g().cam,L=__ways().rects[id],l=document.getElementById('lab').getBoundingClientRect(),b=document.getElementById('benchBtn')?.getBoundingClientRect().top||844;return L&&[(L[0]*22-c.x)*c.s,(L[1]*22-c.y)*c.s+l.top,((L[0]+L[2])*22-c.x)*c.s,((L[1]+L[3])*22-c.y)*c.s+l.top,l.top]}"
-    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); buys = 0
+    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60); buys = 0; turned = None
     for _ in range(12):
         if not await p.evaluate("()=>__dock().open"): break
-        await p.evaluate("()=>{const s=__g().s;s.c=s.c.max(1e6)}"); await step(30); await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(90)
+        await p.evaluate("()=>{const s=__g().s;s.c=s.c.max(1e6)}"); await step(40)
+        if (d := await p.evaluate("()=>[__dock().step?.btn,__dock().step?.at,__dock().tag?.ok,document.getElementById('dkN').textContent]"))[0] == 'siteBtn':
+            if not d[2] or not d[3].startswith('Build'): out.append(f'the dock on a plot says {d}')
+            turned = d[1]; break
+        await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(90)
+    if not turned: out.append(f'after {buys} buys the run turned to no plot, so the check proves nothing')
+    else:
+        await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); await step(2)
+        if not await p.evaluate("id=>visibleRooms().some(v=>v.id===id&&!v.site)", turned): out.append(f'"Buy it" did not build {turned}')
+        await p.evaluate("()=>{document.getElementById('dkX').click();const s=__g().s;s.c=s.c.mul(0);__step(200,1000/60)}")
+    await ctx.close(); ctx, p, more = await open_page(browser, save, '?river'); errors += more; step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    await step(120); home = await cam(); await p.touchscreen.tap(*await p.evaluate(mid, '.otag')); await step(60)  # the same run, its money gone by the time a plot is next
+    for _ in range(12):
+        if not await p.evaluate("()=>__dock().open"): break
+        await p.evaluate("()=>{const s=__g().s,d=__dock();if(d.step.btn==='siteBtn')s.c=s.c.mul(0).add(1);else s.c=s.c.max(1e6)}"); await step(40)
+        if await p.evaluate("()=>__dock().open"): await p.touchscreen.tap(*await p.evaluate(mid, '#dkB')); buys += 1; await step(40)
     n = await p.evaluate("()=>__next()"); box = await p.evaluate(at, n['at']) if n else None
     if not n or n['btn'] != 'siteBtn' or await p.evaluate("()=>__dock().open"): out.append(f'after {buys} buys the run came to no plot, so the check proves nothing ({n})')
     else:
