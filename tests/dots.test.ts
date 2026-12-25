@@ -2,7 +2,7 @@
 // money just under and just over every price, offers() names exactly the buttons the real sheet (panels.ts, on a stand-in
 // page) enables, each of them really buys when pressed, and nothing else in the sheet does. And the dot holds still:
 // it follows a change only once it has lasted.
-// Run: node --test tests/dots.test.ts   Covers: src/sim/offers.ts, src/ui/dots.ts (stepDots), src/ui/panels.ts (openRoom, openStation, updSheet)
+// Run: node --test tests/dots.test.ts   Covers: src/sim/offers.ts, src/ui/dots.ts (stepDots), src/ui/panels.ts (openRoom, openStation, updSheet, nextStep)
 import test from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
@@ -10,7 +10,8 @@ import * as L from '../src/sim/logic.ts';
 import type { State } from '../src/sim/logic.ts';
 import { D } from '../src/sim/num.ts';
 import { run } from '../src/sim/sim.ts';
-import { MATTERS, MATTERS_NEW, NEW_LAB, first, helps, idle, look, mattersAt, offers, sells } from '../src/sim/offers.ts';
+import { follow } from '../tools/balance/nextline.ts';
+import { MATTERS, MATTERS_NEW, NEW_LAB, brings, first, helps, idle, look, mattersAt, offers, sells } from '../src/sim/offers.ts';
 
 /* A stand-in page: the ids of src/index.html always exist; the sheet's exist while its markup holds them. */
 const html = readFileSync(new URL('../src/index.html', import.meta.url).pathname, 'utf8'), els = new Map<string, any>();
@@ -121,4 +122,29 @@ test('in the first 20 minutes no more than half the rooms are bright, on average
       const q = { ...s, rv: { ...s.rv, ups: new Proxy({}, { get: () => true }) as any } }, ids = Object.keys(LAY).filter(id => siteK(id) >= 0 ? s.st[siteK(id)]?.built : s.rooms[id]), l = look(q), v = ids.filter(id => sells(q, id, l) === 'matters').length / ids.length;
       sum += v; n++; if (Math.abs(s.t - 720) < 30) at12 = Math.max(at12, v); } });
     assert.ok(sum / n <= 0.5 && at12 <= 0.5, `seed ${seed}: ${(sum / n * 100).toFixed(0)}% bright on average, ${(at12 * 100).toFixed(0)}% at 12 minutes`); }
+});
+
+/* The "next:" line (the founder, 25 Dec 2026): it names whatever brings the lab something, whatever that is of the purse, as the button sells it. */
+const young = (): State => { const s = L.upgrade(JSON.parse(simmed.get(12)!)); s.st.forEach(x => { if (x.auto > 1) x.auto = 1; }); s.rv.ups = new Proxy({}, { get: () => true }) as any; return s; };
+test('the line names what brings something however small beside the purse, says "save for" only while the purse is under the price, and names all that one press buys', () => {
+  let small = 0, many = 0, saves = 0; follow(1, 60, (s, G) => { // every ten seconds of a walk that does nothing else
+    if (s.firstAuto == null) return; setS(s); P.updReveals(G); const n = P.nextStep(G), at = look(s, G), price = n && P.stepCost(n, G);
+    if (!n?.btn || n.need != null || !price) return;
+    const saving = n.long.startsWith('save for: '); assert.strictEqual(saving, s.c.lt(price), `$${L.fmt(s.c)}: "${n.long}"`); if (saving) saves++;
+    if (!n.btn.startsWith('u_')) return;
+    const [u, k] = n.btn.slice(2).split('@') as [string, string?], i = k == null ? undefined : +k, by = L.bulk(s, u, i, G);
+    assert.ok(brings(s, at, u, i), n.long); assert.ok(n.long.endsWith(', $' + L.fmt(by.cost)), `"${n.long}" is ${by.n} for $${L.fmt(by.cost)}`);
+    if (by.n > 1) { many++; assert.ok(n.long.includes(' ' + by.n + ' '), `"${n.long}" does not say ${by.n}`); }
+    if (by.cost.lt(s.c.mul(0.05))) small++; }, true, 2.5, '', undefined, undefined, true);
+  assert.ok(small > 3 && many > 3 && saves > 3, `the check must meet all three: ${small} small, ${many} of several, ${saves} to save for`);
+});
+test('the line never names a rack that would stand still: what it needs first comes first; and every row that sells several has words for it', () => {
+  const s = young(); setS(s); s.engineers = 1; s.gens = 9; s.rooms.servers = s.rooms.power = 1; s.rlvl.servers = 3; s.st[0]!.agents = 40; s.c = D(1e4); s.racks = Math.floor(L.derive(s).engCap); // as many as are looked after
+  let at = look(s); assert.ok(helps(s, at.G, 'racks'), 'the check needs compute wanted'); assert.strictEqual(L.rackFirst(s), 'engineers');
+  assert.ok(!brings(s, at, 'racks') && brings(s, at, 'engineers')); assert.ok(L.buy(s, 'engineers')); at = look(s); assert.ok(brings(s, at, 'racks'));
+  for (const u in L.BUY) if (L.BUY[u]!.n && !L.BUY[u]!.era && !L.BULK.single.includes(u)) assert.ok(/\b3 /.test(P.MANY[u]?.(3) || ''), u + ' has no words for several');
+});
+test('the line names no desks when there is nobody left to hire', () => {
+  const s = young(); s.st[0]!.res = L.cap.res(s.st[0]!); const at = look(s), pool = L.talent(s); assert.ok(pool.hired < pool.cap && brings(s, at, 'desks', 0), 'somebody to hire: desks help');
+  s.st[1]!.res += pool.cap - pool.hired; assert.ok(L.poolEmpty(s) && !brings(s, look(s), 'desks', 0), 'nobody: they bring nothing');
 });

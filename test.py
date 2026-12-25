@@ -16,8 +16,8 @@ Usage:  python3 test.py            (needs node with `npm ci` done, playwright an
         python3 test.py --golden-report-only   (golden changes are reported but don't fail)
         python3 test.py --part node     (only the rules check and the Node tests, with no browser)
         python3 test.py --part smoke    (the smoke tests without the river's and without tests/ui_check.py)
-        python3 test.py --part river    (only the river's checks, tests/river_check.py; river-1 and river-2 split them in two)
-        python3 test.py --part ui       (tests/ui_check.py; ui-1 to ui-4 split it in four: CI runs these, the river's two and smoke side by side)
+        python3 test.py --part river    (only the river's checks, tests/river_check.py; river-1 to river-3 split them in three)
+        python3 test.py --part ui       (tests/ui_check.py; ui-1 to ui-4 split it in four: CI runs these, the river's and smoke side by side)
         python3 test.py --no-golden     (skip the golden screens; CI runs them as their own step)
         python3 test.py --balance-only  (npm run balance: only the sims against docs/BALANCE.md, then the scenario guards)
 """
@@ -784,15 +784,15 @@ def sims_only():
     sys.exit(0 if ok else 1)
 
 
-SMOKES = ('smoke', 'river-1', 'river-2', 'map-1', 'map-2')  # and a job for each of these
-MAP_PARTS = SMOKES[3:]  # the screen's checks again, on the river (tests/ui_check.py, on_river)
-RIVER_PARTS = SMOKES[1:3]  # they deal out tests/river_check.py's list between them, like UI_PARTS
+SMOKES = ('smoke', 'river-1', 'river-2', 'river-3', 'map-1', 'map-2', 'map-3')  # and a job for each of these
+MAP_PARTS = SMOKES[4:]  # the screen's checks again, on the river (tests/ui_check.py, on_river)
+RIVER_PARTS = SMOKES[1:4]  # they deal out tests/river_check.py's list between them, like UI_PARTS
 UI_PARTS = ('ui-1', 'ui-2', 'ui-3', 'ui-4')  # CI runs a job for each (tools/rules.py sees to it)
 
 
 def part():
-    """--part node | smoke | river | river-1 | river-2 | ui | ui-1 to ui-4: a share of the work, so CI's jobs split it. node is the Node tests alone. UI_PARTS deal out
-    tests/ui_check.py's list between them, one check each in turn, and RIVER_PARTS tests/river_check.py's; ui and river are all of them. map, map-1 and map-2 are UI's checks on the river. Without --part, everything runs."""
+    """--part node | smoke | river | river-1 to river-3 | ui | ui-1 to ui-4: a share of the work, so CI's jobs split it. node is the Node tests alone. UI_PARTS deal out
+    tests/ui_check.py's list between them, one check each in turn, and RIVER_PARTS tests/river_check.py's; ui and river are all of them. map and map-1 to map-3 are UI's checks on the river. Without --part, everything runs."""
     if '--part' not in sys.argv:
         return None
     i = sys.argv.index('--part') + 1

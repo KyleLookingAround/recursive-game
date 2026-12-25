@@ -11,6 +11,7 @@ import { CR, s } from './state.ts';
 import { held } from './supply.ts';
 import { wayOut } from './walks.ts';
 import type { P } from './walks.ts';
+import { PEOPLE, whoIs } from '../river/who.ts';
 
 /** The most people outdoors at once. */
 export const MAX_OUT = 24;
@@ -34,7 +35,7 @@ function reason(p: Person, G: Derived): Why | null { return p.energy <= .2 && (!
 /** The free seats now: a place opens with the lab, and the ones nearest the first house fill first. */
 function freeSeats(): { id: string; x: number; y: number; road?: (from: string | null) => P[] }[] {
   const ids = new Set(visibleRooms().map(v => v.id)), L: { id: string; x: number; y: number; road?: (from: string | null) => P[] }[] = [];
-  for (const p of PLACES) if (p.open(id => ids.has(id))) p.seats.forEach(([dx, dy], i) => { const id = p.id + i; if (!out.some(o => o.seat === id)) L.push({ id, x: p.x + dx, y: p.y + dy, ...(p.road && { road: (from: string | null) => p.road!(from, i) }) }); });
+  for (const p of PLACES) if (p.open(id => ids.has(id)) && !(PEOPLE && p.id === 'isle') /* Ines's bench */) p.seats.forEach(([dx, dy], i) => { const id = p.id + i; if (!out.some(o => o.seat === id)) L.push({ id, x: p.x + dx, y: p.y + dy, ...(p.road && { road: (from: string | null) => p.road!(from, i) }) }); });
   return L;
 }
 /** Send people out and call them back. Once a frame, after dispatch(). */
@@ -46,7 +47,7 @@ export function stepOutdoors(dt: number, G: Derived) {
   const seats = freeSeats(); if (!seats.length) return;
   const start = Math.floor(CR() * people.length);
   for (let i = 0; i < people.length; i++) { const p = people[(start + i) % people.length];
-    if (p.role === 'you' || p.role === 'auditor' || p.role === 'courier' || p.state !== 'work' || p.leaving || p.carry || p.led || p.outside || AWAITED.has(p.room) || (p.job && p.job !== 'runs')) continue;
+    if (whoIs(p) || p.role === 'you' || p.role === 'auditor' || p.role === 'courier' || p.state !== 'work' || p.leaving || p.carry || p.led || p.outside || AWAITED.has(p.room) || (p.job && p.job !== 'runs')) continue;
     const why = reason(p, G); if (!why) continue;
     const seat = seats[Math.min(seats.length - 1, Math.floor(CR() * Math.min(5, seats.length)))]; if (why === 'lunch') lunched.add(p);
     out.push({ p, why, seat: seat.id, spare: () => spare(p, G0!) }); sit(p, seat.x, seat.y, why, seat.road?.(p.cur)); break; }
