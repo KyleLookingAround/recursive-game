@@ -1613,6 +1613,24 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 
 Three things cost it. The dock asked the window its width each time it was written, four times a second, and the browser laid the whole page out on the spot to answer: that was the slowest 5%. The map was painted under the dock too, where nobody sees it. And the blueprint lay between pixels, so it was worked out anew at every frame. Not measured: a phone, night.
 
+### What the night costs a frame (25 Dec 2026)
+
+The river's home by day, the same page again, and at one in the morning; median / slowest 5% in ms, one browser, nothing else running, on this machine, which paints without a graphics chip.
+
+| | Day | Night | |
+|---|---|---|---|
+| 12 min, at rest | 2.8 / 4.5 | 5.4 / 9.0 | +93% / +100% |
+| 12 min, panning | 3.1 / 4.9 | 6.0 / 9.4 | +94% / +92% |
+| 60 min, at rest | 3.9 / 6.3 | 7.0 / 10.4 | not settled: +80% / +65% |
+| 60 min, panning | 4.3 / 6.7 | 6.9 / 10.6 | +61% / +58% |
+| 240 min, at rest | 7.2 / 11.1 | 10.2 / 15.2 | +42% / +37% |
+| 240 min, panning | 7.2 / 11.2 | 10.5 / 15.4 | +46% / +38% |
+
+- **OVER the bar against day, everywhere.** Not mended.
+- **The river did not bring it.** Today's map at minute 12 is 77% / 74% dearer at night too (not settled). Night against night, the river is cheaper at 240 (-14% / -9% at rest, -15% / -12% panning, settled); at 60 it read -7% / -2% and at 12 +6% / +12%, neither settled, so minute 12 is open.
+- **Where it goes** (parts switched off one at a time): laying the dark over the whole screen takes 2.1 to 2.6 ms of the 2.7 to 2.8, the lamps' light about 1.2. Without either, night is cheaper than day.
+- Both lay one picture over another with a blend a graphics chip does by itself, so a phone may hardly notice, or may. **Not known: a real phone.** That comes before any work on it.
+
 ### Do the rooms spare taps? (24 Dec 2026)
 
 `tools/playtest/taps.py`: ten minutes from minute 25, the same shopping list bought by today's sheets and by going into the rooms. Buys are real presses; the way between them is counted. The bench is left alone.

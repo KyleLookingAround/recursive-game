@@ -1688,28 +1688,40 @@ def _seg_gap(q, a, b):
 
 # a tree, a lamp or a bench drawn over the people out of doors: what stands there is in the ground's picture, under them (the speed page's scattered props were in the game until 24 Dec 2026)
 STRAY = "()=>(window.__over3?__over3():[]).filter(([n,x,y])=>/^(tree|bush|post|bench)/.test(n)&&!Object.values(__lay).some(r=>x>r.x-1&&x<r.x+r.w+1&&y>r.y-1&&y<r.y+r.h+1))"
+# on the river a name lies on a dark plate over whoever stands there, so nobody can stand on it: of each name on the screen, with somebody or a cart at it, how much shows any other colour than the plate's, the letters' grey and the lab's orange
+NAMES_READ = """()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect(),q=document.getElementById('lc'),b=q.getBoundingClientRect(),k=q.width/b.width,f=__free,g=q.getContext('2d'),W=__ways(),L=[...__folk().map(p=>[p.x,p.y]),...__carts().map(p=>[(p[0]+4.7)/22,(p[1]+4.6)/22])],out=[];
+  for(const id in W.names){const[x,y,w,h]=W.names[id];if(!L.some(([a,d])=>a>x-.2&&a<x+w+.2&&d>y+.05&&d<y+h+.7))continue;const X=(x*22-c.x)*c.s,Y=(y*22-c.y)*c.s,w1=w*22*c.s,h1=h*22*c.s;if(X<0||X+w1>innerWidth||Y<Math.max(f.top,f.note)||Y+h1>f.bottom)continue;
+    const D=g.getImageData(Math.round((X+l.left-b.left+2)*k),Math.round((Y+l.top-b.top+2)*k),Math.round((w1-4)*k),Math.round((h1-4)*k)).data;let odd=0;for(let i=0;i<D.length;i+=4){const r=D[i],n=D[i+1],u=D[i+2];if(Math.max(r,n,u)>90&&Math.max(r,n,u)-Math.min(r,n,u)>28&&!(r>n*1.25&&n>u))odd++}out.push([id,+(odd/(D.length/4)).toFixed(3)])}return out}"""
+
+
 async def keeps_to_ways(browser, saves):
     """The owner (22 Dec 2026): paper carts and the power and water lines ran in zigzags across rooms. Everything follows
     the hallways and goes in at doors: in both looks, at 12 to 240 minutes, over 25 seconds of play, no person, run cart,
     data cart or utility line is in a wall, behind a room's back wall (the 3D look, where it rises a tile over the hallway),
     inside a room it is neither in nor going to, or in the pond; the pond's bench and seats are on its bank; and the 3D look's data carts are never nose to tail, nor on a
     paper cart that waits; and in the 3D look nothing that stands still stands on a room's name or the line under it.
+    (KNOWN NOT TO HOLD on today's map, and not asked there: WAYS never handed the names over, and with them it fails at 90, 200 and 240 minutes, for the paper carts waiting at the grading office stand on the names of
+    your office and Mazes. docs/ROADMAP.md: the first thing to mend if today's map stays. On the river names lie over people, and it is asked whether each can be read: NAMES_READ.)
     On the south grounds (23 Dec 2026) no power, water or fibre line runs over a word: a hall's plate, a building's name or the gauge under it,
     with the south grounds across the screen and from the whole campus.
     On the river the same of everybody and everything that moves, by each room's own outline and doors, and in the water for in the pond (river_where). It has no flat look, no south grounds and draws no line."""
     async def one(m, query):
-        out, seen, hauled = [], 0, 0
+        out, seen, hauled, read = [], 0, 0, 0
         p = await open_page(browser, None, saves[m], False, query=query)
         for f in range(150 if river() else 75):  # longer on the river, which has one look to go through, not two
             await p.step(20)
             stray = await p.ev(STRAY)
             if stray: out.append(f'keeps to ways: {m} min{query}: drawn over the people, where no such thing stands: {stray[:3]}'); break
+            if river() and f % 5 == 0:
+                L = await p.ev(NAMES_READ); read += len(L); over = [q for q in L if q[1] > .04]
+                if over: out.append(f'keeps to ways ({m} min, frame {f * 20}): somebody or something covers the name of {over}'); break
             w = await p.ev(WAYS); seen += len(w['folk']) + len(w['carts']) + len(w['lines']) + len(w['hauls']) + len(w['strolls']); hauled += len(w['hauls'])
             bad = off_the_ways(w)
             if bad:
                 out.append(f"keeps to ways ({m} min{', flat look' if query else ''}, frame {f * 20}): " + '; '.join(f'{b[0]} at {b[1]}, {b[2]} is {b[3]}' for b in bad[:4]))
                 if len(out) > 2: break
         if (not query) != bool(await p.ev("()=>__ways().look3")): out.append(f"keeps to ways ({m} min): the page opened in the wrong look for '{query}' (the 3D look is the default, ?flat the old one)")
+        if river() and m >= 90 and read < 20: out.append(f'keeps to ways ({m} min): only {read} names with somebody at them were looked at')
         if not query and m >= 90 and hauled < 20: out.append(f'keeps to ways ({m} min): only {hauled} data carts were seen out')
         if not query and m >= 200 and not river():
             for view, js in (('the south grounds across the screen', "()=>{const c=__g().cam;c.user=1;c.ts=c.s=innerWidth/561;c.ux=c.x=-25.6*22;c.uy=c.y=38.6*22-200/c.s}"), ('the whole campus', "()=>{__g().cam.user=0;document.getElementById('zFit').click()}")):
