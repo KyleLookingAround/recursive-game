@@ -11,7 +11,7 @@ import { CR, s } from './state.ts';
 import { held } from './supply.ts';
 import { wayOut } from './walks.ts';
 import type { P } from './walks.ts';
-import { ONCE, sitsThere } from './once.ts';
+import { DECKED, sitsThere } from './once.ts';
 import { PEOPLE, whoIs } from '../river/who.ts';
 
 /** The most people outdoors at once. */
@@ -51,7 +51,7 @@ export function stepOutdoors(dt: number, G: Derived) {
     if (whoIs(p) || p.role === 'you' || p.role === 'auditor' || p.role === 'courier' || p.state !== 'work' || p.leaving || p.carry || p.led || p.outside || AWAITED.has(p.room) || (p.job && p.job !== 'runs')) continue;
     const why = reason(p, G); if (!why) continue;
     const seat = seats[Math.min(seats.length - 1, Math.floor(CR() * Math.min(5, seats.length)))]; if (why === 'lunch') lunched.add(p);
-    out.push({ p, why, seat: seat.id, spare: () => spare(p, G0!) }); sit(p, seat.x, seat.y, why, seat.road?.(p.cur), ONCE && seat.id === 'jetty0'); break; }
+    out.push({ p, why, seat: seat.id, spare: () => spare(p, G0!) }); sit(p, seat.x, seat.y, why, seat.road?.(p.cur), DECKED && seat.id === 'jetty0'); break; }
 }
 let G0: Derived | null = null;
 /** The rates the outings are judged by: the latest. */

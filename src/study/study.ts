@@ -58,7 +58,7 @@ import { VERDICT } from '../ui/people.ts';
 import { SHIRT, drawItem, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
 import type { Look } from './folk.ts';
-import { ONCE, sitsThere } from '../ui/once.ts';
+import { DECKED, sitsThere } from '../ui/once.ts';
 import { GUEST, PEOPLE, whoIs } from '../river/who.ts';
 import { E, INES, THREE, N, S, TOP, W, actor, after, begin, cacheMB, cost, done, expectSheets, into, kept, looks, madeNames, pic, picFit, pics, pictureOf, world, prepPic, reach, ready, settled, sheetStates, step, townLook, wantAll, worthWaiting } from './folk.ts';
 import type { Actor, P, Step } from './folk.ts';
@@ -624,12 +624,12 @@ function moveStrolls(dt: number, night: boolean, shown: string[], from: string[]
   const want = night || rainState().wet ? 0 : Math.min(STROLL_MOST, Math.ceil(from.reduce((n, id) => n + extraIn(id), 0) / 6)), real = outdoorState().out;
   if (strolls.filter(q => q.st !== 3).length < want && sr() < dt / 2.5) { const taken = new Set(strolls.map(q => q.seat)), free: [string, string, number, number][] = [];
     for (const pl of PLACES) if (pl.open(id => ids.has(id)) && !(PEOPLE && pl.id === 'isle') /* Ines's bench */) pl.seats.forEach(([dx, dy], i) => { const x = pl.x + dx, y = pl.y + dy; if (!taken.has(pl.id + i) && !real.some(o => Math.hypot(o.x / TS - x, o.y / TS - y) < .7)) free.push([pl.id, pl.id + i, x, y]); });
-    if (free.length) { const [pid, seat, x, y] = free[Math.floor(sr() * free.length)], room = from[Math.floor(sr() * from.length)], pl = PLACES.find(q => q.id === pid)!, d = doorOf(room), way = pl.road ? [[d.x, d.yIn] as P, ...pl.road(room, +seat.slice(pid.length))] : wayToSeat(room, x, y), n = Math.floor(sr() * 997), poses = ONCE && pid === 'jetty' ? seat === 'jetty0' ? [sitsThere()[0]] /* at its end, legs over the water */ : ['p_stand_NE_0'] : AT_SEAT[pid] || ['p_stand_S_0'];
+    if (free.length) { const [pid, seat, x, y] = free[Math.floor(sr() * free.length)], room = from[Math.floor(sr() * from.length)], pl = PLACES.find(q => q.id === pid)!, d = doorOf(room), way = pl.road ? [[d.x, d.yIn] as P, ...pl.road(room, +seat.slice(pid.length))] : wayToSeat(room, x, y), n = Math.floor(sr() * 997), poses = DECKED && pid === 'jetty' ? seat === 'jetty0' ? [sitsThere()[0]] /* at its end, legs over the water */ : ['p_stand_NE_0'] : AT_SEAT[pid] || ['p_stand_S_0'];
       strolls.push({ room, seat, way, len: lenOf(way), t: 0, st: 0, wait: 0, x: way[0][0], y: way[0][1], a: 0, run: 0, bit: { n: '', x: 0, y: 0, p: null, f: false, k: BIG }, look: looks(ROLE_OF(room) as 'res', n), n, pose: poses[n % poses.length] }); } }
   for (let i = strolls.length - 1; i >= 0; i--) { const q = strolls[i]; if (q.st === 1) { q.wait -= dt; if (q.wait <= 0 || want === 0) { q.st = 2; q.t = q.len; } continue; } if (q.st === 3) { strolls.splice(i, 1); continue; }
     const v = STROLL_V * dt; q.run += v; q.t += q.st === 0 ? v : -v; alongOf(q.way, Math.max(0, Math.min(q.len, q.t)), q); if (q.st === 2) q.a += Math.PI; if (q.st === 0 && q.t >= q.len) { q.st = 1; q.wait = 22 + sr() * 50; } else if (q.st === 2 && q.t <= 0) q.st = 3; } }
 function strollBits(add: (b: Bit) => void) { const W8 = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'];
-  for (const q of strolls) { if (!inView(q.x * TS, q.y * TS, 40)) continue; const o = ((Math.round(q.a / (Math.PI / 4)) % 8) + 8) % 8, b = q.bit; b.x = q.x; b.y = q.y + .2; b.look = q.look; if (q.st === 1) { b.n = q.pose; b.f = ONCE && q.seat === 'jetty0' ? sitsThere()[1] : q.n % 2 === 1; } else { b.n = `p_walk_${W8[o]}_${Math.floor(q.run * 8) % 8}`; b.f = o > 2 && o < 6; } add(b); } }
+  for (const q of strolls) { if (!inView(q.x * TS, q.y * TS, 40)) continue; const o = ((Math.round(q.a / (Math.PI / 4)) % 8) + 8) % 8, b = q.bit; b.x = q.x; b.y = q.y + .2; b.look = q.look; if (q.st === 1) { b.n = q.pose; b.f = DECKED && q.seat === 'jetty0' ? sitsThere()[1] : q.n % 2 === 1; } else { b.n = `p_walk_${W8[o]}_${Math.floor(q.run * 8) % 8}`; b.f = o > 2 && o < 6; } add(b); } }
 const HAULER = looks('cur', 3);
 /** The carts that are out, as things to draw among the people: each a cart and whoever pushes it, a step behind. */
 function haulBits(add: (b: Bit) => void) { const robot = s.st.some(x => x.built && x.auto >= 1), W8 = ['E', 'SE', 'S', 'SE', 'E', 'NE', 'N', 'NE'];
