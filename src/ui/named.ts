@@ -1,7 +1,7 @@
 // What Ines, Otto and Bisi do all day (docs/design/PEOPLE.md): one habit each, that can be seen from home. They are staff like any other
 // (people.ts): they carry papers and mend racks when they are at their desks, and nothing they do changes a number. Two things
 // differ. They keep the player's hours, not the clock's, and a habit starts when the player comes back. Looks only: nothing is saved.
-import { DESK, NAME, PEOPLE, whoIs } from '../river/who.ts';
+import { DESK, GUEST, NAME, PEOPLE, whoIs } from '../river/who.ts';
 import type { Who } from '../river/who.ts';
 import { TAPS } from '../river/vehicles.ts';
 import type { Derived } from '../sim/logic.ts';
@@ -55,13 +55,13 @@ function round(p: Person) { const L = s.st.filter(x => x.built).map(x => siteId(
 function coffee(p: Person) { out(p, off(way(p.room, null), CART, 1), 'p_mug_S_0', 5, () => home(p)); }
 
 /* ---- each comes to your desk once ---- */
-/** When: Ines from minute `from`, once the log has been silent for `quiet`, and the others only after her, `gap` apart. They wait `wait` for a tap, look round for `look`, and go. In seconds, the first three of the lab's own. */
-export const VISIT = { from: 3000, quiet: 300, gap: 600, wait: 30, look: 4 };
+/** When: Ines from minute `from`, once the log has been silent for `quiet`, and the others only after her, `gap` apart. They wait `wait` for a tap, counted only while your office is in view, look round for `look`, and go. In seconds, the first three of the lab's own. Nobody sets out while the lab is fast-forwarded: they wait until it is back at ×1. */
+export const VISIT = { from: 3000, quiet: 300, gap: 600, wait: 60, look: 4 };
 const SAYS: Record<Who, string> = { ines: "I've looked at this one for an hour. I can't find anything wrong with it. That's what I don't like.", otto: "I could go faster. I'd have to stop reading.", bisi: "I opened a window. That isn't a plan." };
 interface Visit { who: Who; at: 'way' | 'desk' | 'done'; t: number }
 let visit: Visit | null = null; const now = () => visit; // read afresh: a tap may have changed it
-/** When this one came, in the lab's seconds; undefined: not yet. The log's own lines remember it. */
-const came = (w: Who) => ui.notes.find(n => n.k === w + 'Said' || n.k === w + 'Came')?.t;
+/** When this one came, in the lab's seconds; undefined: not yet. The log's own line remembers it. */
+const came = (w: Who) => ui.notes.find(n => n.k === w + 'Came')?.t;
 /** Nothing else wants the player: no sheet, bench, event, exam, envelope, waking or first robot. */
 const calm = () => open() && !ui.open && !playing() && !evCur && !eventSoon() && !examBusy() && !gradBusy() && !wakeBusy() && !visiting() && !docked() && inView('office');
 /** Who has a reason to come now. */
@@ -70,27 +70,27 @@ function due(G: Derived): Who | null { const been = (Object.keys(NAME) as Who[])
   return came('otto') == null && s.graders > 0 && G.J < G.genTotal * .5 ? 'otto' : came('bisi') == null && s.engineers > 0 && G.coolEff < 1 ? 'bisi' : null; }
 /** Where a visitor stands: beside your desk, turned to it. */
 const DESKSIDE = (): P => [LAY.office.x + 3.85, LAY.office.y + 2.3];
-function stepVisit(dt: number, G: Derived) {
+function stepVisit(dt: number, G: Derived, live: number) {
   if (visit) { const v = visit, p = one(v.who); if (!p) { visit = null; return; } // called away: they come another time
     if (v.at !== 'desk' || !calm()) return; v.t += dt; if (v.t > VISIT.wait) p.pose = v.t < VISIT.wait + VISIT.look / 2 ? 'p_stand_N_0' : 'p_stand_E_0'; if (v.t > VISIT.wait + VISIT.look) { note(v.who + 'Came'); leave(p); } return; }
-  const w = calm() ? due(G) : null, p = w && one(w); if (!w || !p || p.state !== 'work' && !p.outside || p.carry || HOLD.is && HOLD.is(p)) return;
+  const w = live === 1 && calm() ? due(G) : null, p = w && one(w); if (!w || !p || p.state !== 'work' && !p.outside || p.carry || HOLD.is && HOLD.is(p)) return;
   if (p.outside) { p.after = p.then = null; p.cur = null; p.outside = false; } p.pose = undefined; const v: Visit = { who: w, at: 'way', t: 0 }, [x, y] = DESKSIDE(); visit = v;
   go(p, 'office', x, y, w === 'ines' ? 'maze' : w === 'otto' ? 'paper' : null, () => { if (now() !== v) return; v.at = 'desk'; p.pose = '<p_stand_E_0'; act(p, 1e9, null, () => {}); }); }
 function leave(p: Person) { visit = null; p.after = null; p.pose = undefined; goHome(p); }
 /** The visitor was tapped: one line, and they go. */
-function hear(v: Visit): string { v.at = 'done'; note(v.who + 'Said'); const p = one(v.who)!; p.t = 2; p.after = () => leave(p); return NAME[v.who] + ': ' + SAYS[v.who]; }
+function hear(v: Visit): string { v.at = 'done'; note(v.who + 'Came'); /* that they came, and no more: what they said has just been said */ const p = one(v.who)!; p.t = 2; p.after = () => leave(p); return NAME[v.who] + ': ' + SAYS[v.who]; }
 /* From here on two of the log's own lines give way: nobody says that nobody said good morning once Ines is about to come, or has; and minute 60 is hers. */
 if (PEOPLE) HOLDS.of = id => s.st[0].res > 1 && (id === 'noMorning' || id === 'tellRuns' && s.t > 58 * 60 && came('ines') == null);
 
-/** dt: real seconds. */
-export function stepNamed(dt: number, G: Derived) {
+/** dt: real seconds; `live`: how fast the lab runs now. */
+export function stepNamed(dt: number, G: Derived, live: number) {
   if (!PEOPLE) return; const clock = Date.now(), ines = one('ines'), otto = one('otto'), bisi = one('bisi'), up = isBuilt('hall');
   if (lab !== s || clock - seen > DAY.away * 1000) { lab = s; back = true; hall = up; visit = null; } seen = clock;
   if (hall !== up) { hall = up; if (bisi?.outside) home(bisi); } // the way over the island has moved
   if (back) { back = false; next.ines = 0; next.otto = 3; next.bisi = s.machine > 0 ? DAY.late / 4 : 9; site = !green(); if (ines && spared() && !(HOLD.is && HOLD.is(ines))) sit(ines); }
   for (const w in next) next[w as Who] -= dt;
   if (site !== !green()) { site = !site; if (site) next.ines = 0; } // the day the site opens she goes over at once, from wherever she is
-  stepVisit(dt, G); const busy = (w: Who) => visit?.who === w;
+  stepVisit(dt, G, live); GUEST.here = !!visit && visit.at !== 'way'; const busy = (w: Who) => visit?.who === w;
   if (ines && !busy('ines')) { if (ines.outside && ines.state === 'act' && open()) left -= dt;
     if (ines.outside && onGreen && !green()) { ines.after = ines.then = null; ines.pose = undefined; ines.cur = null; eat(ines); } // the site opens round her: she gets up and goes over to the water
     else if (ines.outside && ines.state === 'act' && left <= 0) { next.ines = DAY.work; home(ines); }

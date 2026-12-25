@@ -1152,9 +1152,9 @@ async def three(browser, saves):
 
 async def visits(browser, saves):
     """Ines, Otto and Bisi each come to your desk once (docs/design/PEOPLE.md): Ines first, after minute 50 and five minutes without a line in the log, with a maze; the others only after her, ten minutes apart, each when their reason is there.
-    A tap on the visitor says the line and opens nothing; untapped they go after half a minute, and the log says who it was. Nobody comes while the bench or a sheet is open, or before they are hired; nobody comes twice, on a reload neither;
+    A tap on the visitor says the line and opens nothing; untapped they go after a minute, counted only while your office is in view, and either way the log says who it was. While somebody waits you look up and the ring round your desk is white. Nobody sets out while the lab is fast-forwarded, or while the bench or a sheet is open, or before they are hired; nobody comes twice, on a reload neither;
     and nobody says that nobody said good morning."""
-    out = []; KEYS = ['inesSaid', 'inesCame', 'ottoSaid', 'ottoCame', 'bisiSaid', 'bisiCame']
+    out = []; KEYS = ['inesCame', 'ottoCame', 'bisiCame']
     async def lab(extra=''):  # minute 60, silent for six minutes, everything short that a visitor could speak of
         ctx, p, errors = await open_page(browser, saves[60], '?river&people'); out.extend(errors)
         await p.evaluate("""()=>{const s=__g().s,u=__g().ui;s.chillers=0;s.rooms.cooling=1;s.graders=2;s.bots=0;%s__step(900,1000/60);/* what the log has to say of that is said */u.notes=u.notes.filter(n=>n.k!=='tellRuns'&&n.k!=='noMorning');u.notes.forEach(n=>{n.t=Math.min(n.t,s.t-360)})}""" % extra); return ctx, p
@@ -1170,12 +1170,17 @@ async def visits(browser, saves):
     if await p.evaluate("()=>__visit()"): out.append('a visitor sets out while a sheet is open')
     await p.evaluate("()=>{closeSheet();document.getElementById('revBtn').click();__step(600,1000/60)}")
     if await p.evaluate("()=>__visit()"): out.append('a visitor sets out while the bench is open')
-    await p.evaluate("()=>document.getElementById('bhd').click()")
+    await p.evaluate("()=>document.getElementById('bhd').click()"); await p.evaluate("()=>{__g().ui.bank.bank=3600;setSpeed(20);__step(300,1000/60)}")
+    if await p.evaluate("()=>__g().live") == 1: out.append('the lab is not fast-forwarded (the check needs it)')
+    if await p.evaluate("()=>__visit()"): out.append('a visitor sets out while the lab is fast-forwarded')
+    await p.evaluate("()=>{setSpeed(1);const s=__g().s;s.graders=2;s.chillers=0;__step(300,1000/60);__g().ui.notes.forEach(n=>{n.t=Math.min(n.t,s.t-360)})}"); RING = "()=>{const c=document.getElementById('lc'),R=c.getBoundingClientRect(),L=document.getElementById('lab').getBoundingClientRect(),g=__g().cam,k=c.width/R.width,o=__lay.office;d=c.getContext('2d').getImageData(((o.x+.4)*22-g.x)*g.s*k+(L.left-R.left)*k,((o.y+2.25)*22-g.y)*g.s*k+(L.top-R.top)*k,.8*22*g.s*k,1).data;let m=[0,0,0];for(let i=0;i<d.length;i+=4)if(d[i+2]>m[2])m=[d[i],d[i+1],d[i+2]];return m}"; ring = await p.evaluate(RING)
     short = await p.evaluate("()=>{const G=derive(__g().s);return [G.J<G.genTotal*.5,G.coolEff<1]}")
     if short != [True, True]: out.append(f'the lab is not short of graders and cooling (the check needs it): {short}')
     for w, says in (('ines', "Ines: I've looked at this one"), ('otto', 'Otto: I could go faster.'), ('bisi', 'Bisi: I opened a window.')):
         v = await until(p, 'desk', 120)
         if not v or v['who'] != w: out.append(f'at your desk stands {v}, not {w}'); break
+        lit = await p.evaluate(RING)
+        if lit[2] < ring[2] + 25: out.append(f'{w} waits, and the ring round your desk stays {ring} -> {lit}')
         at = await p.evaluate("w=>{const q=__named().find(q=>q.who===w),c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [(q.x*22-c.x)*c.s+L.left,((q.y-.5)*22-c.y)*c.s+L.top]}", w)
         await p.touchscreen.tap(*at); await p.evaluate("()=>__step(40,1000/60)"); got = await p.evaluate("()=>[document.getElementById('toast').textContent,__g().ui.open]")
         if not got[0].startswith(says) or got[1]: out.append(f'a tap on {w} at your desk says "{got[0]}", the bench open: {got[1]}')
@@ -1185,7 +1190,7 @@ async def visits(browser, saves):
         if await p.evaluate("()=>__visit()"): out.append(f'somebody else comes within ten minutes of {w}')
         await p.evaluate("t=>{const s=__g().s;s.t=Math.max(s.t,t+590);s.graders=2;s.chillers=0}", t)
     notes = await p.evaluate(kept, KEYS)
-    if [n[0] for n in notes] != ['inesSaid', 'ottoSaid', 'bisiSaid']: out.append(f'the log says {notes}')
+    if [n[0] for n in notes] != KEYS: out.append(f'the log says {notes}')
     if any(b[1] - a[1] < 600 for a, b in zip(notes, notes[1:])): out.append(f'two visits within ten minutes: {notes}')
     await p.evaluate("()=>{const s=__g().s,u=__g().ui;s.t+=1200;window.__hour=9}"); await p.evaluate("()=>__step(1800,1000/60)")
     if await p.evaluate("()=>__visit()") or len(await p.evaluate(kept, KEYS)) != 3: out.append('somebody comes a second time')
@@ -1194,8 +1199,8 @@ async def visits(browser, saves):
     ctx, p = await lab('s.engineers=0;s.graders=0;')
     if not await until(p, 'desk', 120): out.append('untapped: Ines never came')
     n = 0
-    while n < 60 and await p.evaluate("()=>!!__visit()"): await p.evaluate("()=>__step(60,1000/60)"); n += 1
-    if not 30 <= n <= 40: out.append(f'untapped: Ines stood there for {n} s')
+    while n < 90 and await p.evaluate("()=>!!__visit()"): await p.evaluate("()=>__step(60,1000/60)"); n += 1
+    if not 60 <= n <= 70: out.append(f'untapped: Ines stood there for {n} s')
     if [k[0] for k in await p.evaluate(kept, KEYS)] != ['inesCame']: out.append(f'untapped: the log says {await p.evaluate(kept, KEYS)}')
     await p.evaluate("()=>{const s=__g().s;s.t+=900;window.__hour=9}"); await p.evaluate("()=>__step(1800,1000/60)")
     if await p.evaluate("()=>__visit()"): out.append(f'somebody comes who is not hired: {await p.evaluate("()=>__visit()")}')

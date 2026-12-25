@@ -2,7 +2,7 @@
 
 24 Dec 2026. It starts from the founder's `docs/ideas/PEOPLE.md` and keeps its rules. Changes to it are marked **changed**. The founder said yes the same day.
 
-**Built, behind `?river&people`:** the map, the taps, the water and the visits (`src/ui/named.ts`, `src/river/who.ts`). **Not built:** "Their lines later", which waits for step 9. Five moments of it: [minute 60](img/people-walk-60.jpg), and [Ines walking over as the site opens](img/people-walk-90.jpg).
+**Built, behind `?river&people`:** the map, the taps, the water and the visits (`src/ui/named.ts`, `src/river/who.ts`). **Not built:** "Their lines later", which waits for step 9. Five moments of it: [minute 60](img/people-walk-60.jpg), [Ines walking over as the site opens](img/people-walk-90.jpg), and [Ines at your desk](img/people-desk.jpg).
 
 **Can you find the three?** The game drew them, at the size of a phone. No names: [minute 60](img/people-60.jpg) · [minute 240](img/people-240.jpg). Then [the answer, close up](img/people-close.jpg).
 
@@ -50,7 +50,7 @@ The village keeps the player's real clock. At eight in the evening 3 of a 26-str
 
 ## How you learn a name unasked
 
-Her line at your desk starts with it: "**Ines:** I've looked at this one…" If you don't tap, she leaves, and the log says "Ines came by with a maze." Her house says "Ines lives here, with somebody from the village", or who of the staff lives with her. Those are the only times the game offers it. **Test:** after 70 minutes, ask a newcomer "who works here?"
+Her line at your desk starts with it: "**Ines:** I've looked at this one…" While she waits you look up from your screen, and the ring round your desk turns from orange to white: nothing points at her, but something happens because she's there. She waits a minute, counted only while your office is in view. Tapped or not, the log says "Ines came by with a maze", and no more. Her house says "Ines lives here, with somebody from the village", or who of the staff lives with her. Those are the only times the game offers it. **Test:** after 70 minutes, ask a newcomer "who works here?"
 
 ## The sums
 
@@ -92,7 +92,8 @@ A list, not a change:
 
 ## Settled by the founder, 24 Dec
 
-1. The three ignore the clock and keep the player's hours.
-2. "Nobody said good morning today" is held back for good: by the time it could come, Ines is on her way or has been.
-3. The day the site opens she is seen walking over, if the player is there. Nothing points at it.
-4. The exam's courier is Ines herself: she goes out for the envelope and brings it, and is nowhere else meanwhile.
+1. Nobody sets out while the lab is fast-forwarded; they wait until it is back at ×1. Five silent minutes come by minute 70 in 40 of 40 games in the sims, casual and active: usually at 50 for a casual player and at 54 for an active one.
+2. The three ignore the clock and keep the player's hours.
+3. "Nobody said good morning today" is held back for good: by the time it could come, Ines is on her way or has been.
+4. The day the site opens she is seen walking over, if the player is there. Nothing points at it.
+5. The exam's courier is Ines herself: she goes out for the envelope and brings it, and is nowhere else meanwhile.
