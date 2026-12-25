@@ -1,6 +1,6 @@
 # Show it once
 
-25 Dec 2026, for the founder and the coordinator. Step 6 of `docs/founder/PLAN.md`. **The founder said yes the same day: the jetty only, on the river, behind a switch of its own.** No code yet. Two things come first: the picture before three people who haven't read this page, and the river's "next:" line and edge sign settled.
+25 Dec 2026, for the founder and the coordinator. Step 6 of `docs/founder/PLAN.md`. **The founder said yes the same day: the jetty only, on the river, behind a switch of its own.** **Built behind `?river&once`** (`src/ui/once.ts`), [in eight pictures](img/show-once-built.jpg). It stays off until three people who haven't read this page have seen the picture, and the river is settled.
 
 **In one line:** you lay the first plank, and every robot copies the one before it.
 

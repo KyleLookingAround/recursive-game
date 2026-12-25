@@ -1323,6 +1323,71 @@ async def visits(browser, saves):
     await ctx.close(); return out
 
 
+async def once(browser, saves):
+    """Show it once (docs/design/SHOW-ONCE.md), behind `once`, with real touches: a tap on the jetty's outline hangs a plank in the close view, and however it is let go (a tap, a drag to any corner, a second finger, a touch the phone cancels) it lies in the first place, at an angle within
+    bounds, and sixteen planks follow, each turned a little further than the one before; the map does not move under the finger; a finger anywhere else, or a minute with nobody, lays it straight; a page closed while it hangs opens again sound; at no angle does the
+    bend reach the far bank or the boats; whoever goes out on it walks on its planks; robots that mend things leave it as it is; nothing opens over it. Without the switch there is none of this."""
+    out = []; AT = "([x,y])=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [(x*22-c.x)*c.s+L.left,(y*22-c.y)*c.s+L.top]}"
+    J = json.loads(saves[90]); g = J.get('s') or J; g['shed'] = {**g['shed'], 'at': g['shed'].get('at') or 5000, 'made': 12, 'line': 4, 'wait': 3, 'sent': {}, 'hello': 2}; g['shed'].pop('on', None); g['shed'].pop('shown', None); save = json.dumps(J)
+    ctx, p, errors = await open_page(browser, save, '?river'); out += errors
+    if await p.evaluate("()=>!!window.__once||__works().sites.jetty.h>2"): out.append('without the switch the jetty is the new one')
+    await ctx.close()
+
+    async def begin(query='?river&once'):
+        ctx, p, errors = await open_page(browser, save, query); out.extend(errors); cdp = await ctx.new_cdp_session(p); await p.evaluate("()=>__step(120,1000/60)"); await p.touchscreen.tap(*await p.evaluate(AT, [1.6, 16])); await p.evaluate("()=>__step(110,1000/60)")
+        q = await p.evaluate("()=>__once().scene")
+        if not q or q['at'] != 'hang': out.append(f'a tap on the outline hangs no plank: {q}')
+        async def touch(kind, *at): await cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i + 1} for i, (x, y) in enumerate(at)]})
+        return ctx, p, touch, await p.evaluate(AT, [q['x'], q['y']]) if q else (0, 0)
+    CAM = "()=>{const c=__g().cam;return [c.x,c.y,c.s]}"
+    ways = {'a tap': [], 'a drag to the bank': [(0, 70)], 'a drag to the top left': [(-60, -90), (-150, -200)], 'a drag off the bottom': [(60, 200), (150, 420)], 'a second finger': 'second', 'a touch the phone cancels': 'cancel'}
+    for how, path in ways.items():
+        ctx, p, touch, (x, y) = await begin(); await p.evaluate("()=>__step(60,1000/60)"); cam = await p.evaluate(CAM); await touch('touchStart', (x, y)); await p.evaluate("()=>__step(4,1000/60)"); at = (x, y)
+        for dx, dy in ([(20, 40)] if isinstance(path, str) else path):
+            at = (max(3, min(387, x + dx)), max(150, min(835, y + dy))); await touch('touchMove', at); await p.evaluate("()=>__step(6,1000/60)")
+        if path == 'second': await touch('touchStart', at, (300, 600)); await p.evaluate("()=>__step(4,1000/60)"); await touch('touchMove', at, (340, 500))
+        moved = max(abs(a - b) for a, b in zip(cam, await p.evaluate(CAM)))
+        if moved > 1: out.append(f'{how}: the map moved under the finger, by {moved:.1f}')
+        await touch('touchCancel' if path == 'cancel' else 'touchEnd'); await p.evaluate("()=>__step(12,1000/60)"); q = await p.evaluate("()=>__once()"); a = (q['shown'] or {}).get('jetty')
+        if a is None or abs(a) > q['hand']['most'] or not q['scene'] or q['scene']['at'] == 'hang': out.append(f"{how}: the plank did not drop ({a}, {q['scene']})"); await ctx.close(); continue
+        await p.evaluate("()=>__step(60*9,1000/60)"); q = await p.evaluate("()=>__once()")
+        if q['scene'] or await p.evaluate("()=>document.getElementById('modal').classList.contains('show')||__g().ui.open"): out.append(f'{how}: something is still open after it')
+        turns = [b['a'] - c['a'] for c, b in zip(q['deck'], q['deck'][1:])]
+        if len(q['deck']) != 16 or abs(q['deck'][0]['a'] - a) > .01 or any(abs(t - a * q['hand']['more']) > .01 for t in turns): out.append(f"{how}: the planks do not follow the first ({a}, {q['deck'][:3]})")
+        await p.evaluate("()=>__step(60*60,1000/60)")
+        if await p.evaluate("()=>[__works().here.jetty,__once().lying]") != [3, 16]: out.append(f"{how}: after a minute the jetty has {await p.evaluate('()=>[__works().here.jetty,__once().lying]')}")
+        if await p.evaluate("()=>__g().ui.notes.filter(n=>n.k==='onceShown').length") != 1 or await p.evaluate("()=>__g().ui.notes.some(n=>n.k==='builtJetty')"): out.append(f'{how}: the log does not say it once, or says that nobody showed them')
+        await ctx.close()
+    # a finger anywhere else, and a minute with nobody: straight, and the log says nothing
+    for how in ('elsewhere', 'nobody'):
+        ctx, p, touch, (x, y) = await begin(); await p.evaluate("()=>__step(60,1000/60)")
+        if how == 'elsewhere': await touch('touchStart', (300, 650)); await touch('touchMove', (200, 500)); await touch('touchEnd'); await p.evaluate("()=>__step(30,1000/60)")
+        else: await p.evaluate("()=>__step(60*61,1000/60)")
+        q = await p.evaluate("()=>[__once().shown,__g().cam.user,document.getElementById('modal').classList.contains('show')]")
+        if q != [{'jetty': 0}, 0, False]: out.append(f'{how}: it was not laid straight, or something else happened ({q})')
+        await p.evaluate("()=>__step(60*70,1000/60)")
+        if await p.evaluate("()=>[__once().lying,__g().ui.notes.some(n=>n.k==='onceShown')]") != [16, False]: out.append(f'{how}: the straight jetty is not whole, or the log speaks of it')
+        await ctx.close()
+    # closed while it hangs; and a lab that had its jetty before
+    ctx, p, touch, _ = await begin(); kept = await p.evaluate("()=>{dispatchEvent(new Event('pagehide'));return localStorage.getItem('recursive-v5')}"); await ctx.close(); O = json.loads(save); (O.get('s') or O)['shed'].update(sent={'jetty': 3}, wait=0)
+    for how, sv in (('closed while the plank hung', kept), ('a lab that had a jetty', json.dumps(O))):
+        ctx, p, errors = await open_page(browser, sv, '?river&once'); out += errors; await p.evaluate("()=>__step(60*60,1000/60)"); q = await p.evaluate("()=>[__once().shown,__once().lying,__once().scene]")
+        if q != [{'jetty': 0}, 16, None]: out.append(f'{how}: {q}')
+        await ctx.close()
+    # the shape at every angle, who walks on it, and the robots that mend
+    ctx, p, errors = await open_page(browser, json.dumps(O), '?river&once&waking'); out += errors
+    bad = await p.evaluate("""()=>{const r=__river(),bad=[];for(let a=-9;a<=9;a+=.5){const L=__deck(a);L.forEach((q,i)=>{const t=q.a*Math.PI/180;for(const s of [-1,1]){const x=q.x+s*.65*Math.cos(t),y=q.y+s*.65*Math.sin(t);if(i>4&&!r.wet(x,y,.05))bad.push([a,i,'on land']);if(x>4||x<-.5)bad.push([a,i,'too far to a side'])}});
+      const z=L[15];for(let d=.3;d<1.8;d+=.1)if(!r.wet(z.x,z.y-d))bad.push([a,'reaches the far bank'])}return bad.slice(0,4)}""")
+    if bad: out.append(f'the bend: {bad}')
+    await p.evaluate("()=>{__g().s.shed.shown={jetty:7};__g().s.grad=__g().s.st.map(()=>1)}"); on = 0
+    for i in range(300):
+        L = await p.evaluate("()=>{__step(30,1000/60);const D=__once().deck,r=__river(),b=r.bridge;return [...__folk().map(p=>[p.x,p.y]),...__strolls().map(q=>[q[0],q[1]]),...__minds().map(m=>[m.x,m.y])].filter(([x,y])=>x<5&&r.wet(x,y,.1)).map(([x,y])=>[x,y,Math.min(...D.map(q=>Math.hypot(q.x-x,q.y-y)))])}"); on += len(L)
+        if any(q[2] > .62 for q in L): out.append(f'somebody is in the water beside the planks: {[q for q in L if q[2] > .62][:2]}'); break
+    if not on: out.append('nobody went out on the jetty (the check needs it)')
+    if await p.evaluate("()=>[__g().s.shed.shown.jetty,__once().lying]") != [7, 16]: out.append('somebody changed the jetty')
+    await ctx.close(); return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
@@ -1330,7 +1395,7 @@ def smoke(browser):
     async def told(name, f):
         t0 = time.monotonic(); out = await f; took = f'{time.monotonic() - t0:.0f} s'  # with the others at its side: what it costs its job
         print('\n'.join(out + [f'{name}: FAIL ({len(out)}, {took})']) if out else f'{name}: ok ({took})'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('river, show it once', once(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
