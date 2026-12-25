@@ -1189,6 +1189,140 @@ async def dock_mid_round(browser, saves):
     return out
 
 
+async def three(browser, saves):
+    """Ines, Otto and Bisi (docs/design/PEOPLE.md), behind `people`: exactly one of each on the map, always, in a room or out of it, on a reload, before nine in the morning and while Ines is the exam's courier; whoever
+    comes back at nine in the evening sees all three in the home view, at their habits, within the first minute; nobody else takes the island's bench; nobody walks on water; a tap on one says their name, but not where a
+    price tag or your bench is; their houses say who lives there. Without the switch there are no three."""
+    out = []; WHO = ['bisi', 'ines', 'otto']; look = "()=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),f=__free;return __named().map(q=>({...q,seen:(X=>X>8&&X<innerWidth-8)((q.x*22-c.x)*c.s+L.left)&&(Y=>Y>f.top&&Y<f.bottom)((q.y*22-c.y)*c.s)}))}"
+    ctx, p, errors = await open_page(browser, saves[60], '?river'); out += errors
+    if await p.evaluate("()=>!!window.__named||__says().some(t=>/Ines|Otto|Bisi/.test(t))"): out.append('without the switch one of the three is there')
+    await ctx.close()
+    for m, clock in ((60, '2026-06-01T21:00:00Z'), (12, '2026-06-01T07:00:00Z'), (240, '2026-06-01T21:00:00Z')):
+        ctx, p, errors = await open_page(browser, saves[m], '?river&people', clock); out += errors; name = f'the three ({m} min, {clock[11:16]})'; seen, habit, bench, bad = set(), set(), 0, set()
+        for i in range(420 if m == 60 else 150):  # a second at a time
+            L = await p.evaluate(look); who = sorted(q['who'] for q in L)
+            if who != WHO: bad.add(f'{name}: on the map are {who}')
+            if i < 60:
+                seen |= {q['who'] for q in L if q['seen']}; habit |= {q['who'] for q in L if q['who'] == 'ines' and q['pose'] == ('p_stand_SE_0' if m == 240 else 'p_sit_S_0') or q['who'] == 'otto' and q['carry'] == 'paper' and q['y'] > 13.5 or q['who'] == 'bisi' and (q['out'] or m == 240)}
+            bench += any(q['who'] == 'ines' and q['pose'] == 'p_sit_S_0' for q in L)
+            wet = await p.evaluate(f"()=>({WET})(__named().map(q=>[q.who,q.x,q.y]))")
+            if wet: bad.add(f'{name}: in the water: {wet[0]}')
+            if m != 240 and await p.evaluate("()=>[...__strolls().map(q=>[q[0],q[1]]),...__folk().filter(p=>p.out&&!(p.role==='res'&&p.room==='s0'&&!p.spot)).map(p=>[p.x,p.y])].some(([x,y])=>Math.hypot(x-9.6,y-19.4)<.8)"): bad.add(f'{name}: somebody else is on the bench on the island')
+            await p.evaluate("()=>__step(60,1000/60)")
+        out += sorted(bad)
+        if seen != set(WHO): out.append(f'{name}: in the first minute only {sorted(seen)} came into the home view')
+        if m != 12 and habit != set(WHO): out.append(f'{name}: in the first minute only {sorted(habit)} did what they do')
+        if m == 60 and not 100 <= bench <= 300: out.append(f'{name}: Ines sat on the island for {bench} s of 420')
+        says = await p.evaluate("()=>__says()")
+        for w in ('Ines', 'Otto', 'Bisi'):
+            if sum(w in t for t in says) != 1: out.append(f'{name}: {w} lives in {sum(w in t for t in says)} houses')
+        await ctx.close()
+    # the Machine's site takes the island: Ines gets up, walks over the bridge and stands at the water on your side from then on; nobody else stops there
+    ctx, p, errors = await open_page(browser, saves[90], '?river&people'); out += errors; ines = "()=>__named().find(q=>q.who==='ines')"
+    q = await p.evaluate(ines)
+    if q['pose'] != 'p_sit_S_0' or await p.evaluate("()=>visibleRooms().some(v=>v.id==='hall')"): out.append(f'at 90 min Ines is not on her bench, or its ground is gone already (the check needs both): {q}')
+    await p.evaluate("()=>{const s=__g().s;s.st.forEach(x=>{if(x.built)x.auto=3});s.rv.site_hall=1;__step(30,1000/60)}"); there = 0
+    if not await p.evaluate("()=>visibleRooms().some(v=>v.id==='hall')"): out.append("the Machine's site does not open (the check needs it)")
+    for i in range(90):
+        q = await p.evaluate(ines); there += q['pose'] == 'p_stand_SE_0' and abs(q['x'] - 9.2) < .1 and abs(q['y'] - 12.82) < .1
+        if q['pose'] == 'p_sit_S_0' and i > 1: out.append("Ines sits on in the Machine's site"); break
+        if await p.evaluate(f"()=>({WET})(__named().map(q=>[q.who,q.x,q.y])).length"): out.append('one of the three is in the water by the site'); break
+        if await p.evaluate("()=>[...__strolls().filter(q=>q[3]===1).map(q=>[q[0],q[1]]),...__folk().filter(p=>p.state==='act'&&!(p.role==='res'&&p.room==='s0'&&!p.spot)).map(p=>[p.x,p.y])].some(([x,y])=>Math.hypot(x-9.2,y-12.82)<.8)"): out.append("somebody else stands in Ines's place at the water"); break
+        await p.evaluate("()=>__step(60,1000/60)")
+    if there < 20: out.append(f'Ines stood at the water for {there} s of the 90 after the site opened')
+    await ctx.close()
+    # a tap: on one of the three it says the name; under a price tag and in your office it is the tag's and the bench's
+    ctx, p, errors = await open_page(browser, saves[60], '?river&people'); out += errors; await p.evaluate("()=>{for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60)}")
+    for w in WHO:
+        for _ in range(300):  # a tap wants them in the open, where no tag lies
+            q = next(q for q in await p.evaluate(look) if q['who'] == w); at = await p.evaluate("([x,y])=>{const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect(),X=(x*22-c.x)*c.s+L.left,Y=((y-.5)*22-c.y)*c.s+L.top;return [X,Y,document.elementFromPoint(X,Y)?.id]}", [q['x'], q['y']])
+            if q['seen'] and at[2] == 'lc': break
+            await p.evaluate("()=>__step(60,1000/60)")
+        else: out.append(f'{w} was never in the open for a tap'); continue
+        await p.touchscreen.tap(at[0], at[1]); await p.evaluate("()=>__step(30,1000/60)"); t = await p.evaluate("()=>document.getElementById('toast').textContent")
+        if not t.startswith(w.capitalize() + '. '): out.append(f'a tap on {w} says "{t}"')
+        if await p.evaluate("()=>document.getElementById('modal').classList.contains('show')"): out.append(f'a tap on {w} opened a sheet')
+        await p.evaluate("()=>__step(400,1000/60)")
+    if await p.evaluate("()=>__tapNamed(__lay.office.x+2.4,__lay.office.y+2.4)"): out.append('a tap on your desk is taken by one of the three')
+    # Ines carries the exam's envelope herself, there and back
+    await p.evaluate("""()=>{const s=__g().s,x=s.st[0],D=s.c.constructor;x.auto=2;delete s.grad;delete s.job;delete s.gradAt;s.boostT=0;s.roundT=600;s.seen=s.seen||[];s.seen[0]=78;s.marks=[Array.from({length:12},(_,i)=>({ok:i<9?1:0,hack:i%2}))];if(x.T.lt(1e8)){x.T=new D(1e8);x.P=new D(1e8)}s.c=new D(1e12);
+      document.getElementById('modal').classList.remove('show');__step(60,1000/60);openRoom('s0');__step(6,1000/60);document.getElementById('aBtn').click()}"""); held = False; after = 0
+    for _ in range(500):
+        await p.evaluate("()=>__step(12,1000/60)"); L = await p.evaluate("()=>__named()"); q = [x for x in L if x['who'] == 'ines']; held |= any(x['carry'] == 'set' for x in q); after = after + 1 if held and q and q[0]['role'] == 'res' else 0
+        if len(q) != 1: out.append(f"the exam: {len(q)} of Ines ({[(x['role'], round(x['x'], 1), round(x['y'], 1)) for x in q]})"); break
+        if await p.evaluate("()=>__folk().filter(p=>p.role==='courier').length") > 1: out.append('the exam: a second courier'); break
+        if after > 60: break
+    if not held: out.append('the exam: Ines never carried the envelope')
+    elif after <= 60: out.append('the exam: Ines did not go back to her work')
+    await ctx.close(); return out
+
+
+async def visits(browser, saves):
+    """Ines, Otto and Bisi each come to your desk once (docs/design/PEOPLE.md): Ines first, after minute 50 and five minutes without a line in the log, with a maze; the others only after her, ten minutes apart, each when their reason is there.
+    A tap on the visitor says the line and opens nothing; untapped they go after a minute, counted only while your office is in view, and either way the log says who it was. While somebody waits you look up and the ring round your desk is white. Nobody sets out while the lab is fast-forwarded, or while the bench or a sheet is open, or before they are hired; nobody comes twice, on a reload neither;
+    and nobody says that nobody said good morning."""
+    out = []; KEYS = ['inesCame', 'ottoCame', 'bisiCame']
+    async def lab(extra=''):  # minute 60, silent for six minutes, everything short that a visitor could speak of
+        ctx, p, errors = await open_page(browser, saves[60], '?river&people'); out.extend(errors)
+        await p.evaluate("""()=>{const s=__g().s,u=__g().ui;s.chillers=0;s.rooms.cooling=1;s.graders=2;s.bots=0;%s__step(900,1000/60);/* what the log has to say of that is said */u.notes=u.notes.filter(n=>n.k!=='tellRuns'&&n.k!=='noMorning');u.notes.forEach(n=>{n.t=Math.min(n.t,s.t-360)})}""" % extra); return ctx, p
+    kept = "(K)=>__g().ui.notes.filter(n=>K.includes(n.k)).map(n=>[n.k,n.t])"
+    async def until(p, at, most):  # half a second at a time
+        for _ in range(most * 2):
+            v = await p.evaluate("()=>__visit()")
+            if (v and v['at']) == at: return v
+            await p.evaluate("()=>{if(document.getElementById('evc').classList.contains('show'))document.getElementById('evB').click();__step(30,1000/60)}")
+        return None
+    ctx, p = await lab()
+    await p.evaluate("()=>{openRoom('s0');__step(600,1000/60)}")
+    if await p.evaluate("()=>__visit()"): out.append('a visitor sets out while a sheet is open')
+    await p.evaluate("()=>{closeSheet();document.getElementById('revBtn').click();__step(600,1000/60)}")
+    if await p.evaluate("()=>__visit()"): out.append('a visitor sets out while the bench is open')
+    await p.evaluate("()=>document.getElementById('bhd').click()"); await p.evaluate("()=>{__g().ui.bank.bank=3600;setSpeed(20);__step(300,1000/60)}")
+    if await p.evaluate("()=>__g().live") == 1: out.append('the lab is not fast-forwarded (the check needs it)')
+    if await p.evaluate("()=>__visit()"): out.append('a visitor sets out while the lab is fast-forwarded')
+    await p.evaluate("()=>{setSpeed(1);const s=__g().s;s.graders=2;s.chillers=0;__step(300,1000/60);__g().ui.notes.forEach(n=>{n.t=Math.min(n.t,s.t-360)})}"); RING = "()=>{const c=document.getElementById('lc'),R=c.getBoundingClientRect(),L=document.getElementById('lab').getBoundingClientRect(),g=__g().cam,k=c.width/R.width,o=__lay.office;d=c.getContext('2d').getImageData(((o.x+.4)*22-g.x)*g.s*k+(L.left-R.left)*k,((o.y+2.25)*22-g.y)*g.s*k+(L.top-R.top)*k,.8*22*g.s*k,1).data;let m=[0,0,0];for(let i=0;i<d.length;i+=4)if(d[i+2]>m[2])m=[d[i],d[i+1],d[i+2]];return m}"; ring = await p.evaluate(RING)
+    short = await p.evaluate("()=>{const G=derive(__g().s);return [G.J<G.genTotal*.5,G.coolEff<1]}")
+    if short != [True, True]: out.append(f'the lab is not short of graders and cooling (the check needs it): {short}')
+    for w, says in (('ines', "Ines: I've looked at this one"), ('otto', 'Otto: I could go faster.'), ('bisi', 'Bisi: I opened a window.')):
+        v = await until(p, 'desk', 120)
+        if not v or v['who'] != w: out.append(f'at your desk stands {v}, not {w}'); break
+        lit = await p.evaluate(RING)
+        if lit[2] < ring[2] + 25: out.append(f'{w} waits, and the ring round your desk stays {ring} -> {lit}')
+        at = await p.evaluate("w=>{const q=__named().find(q=>q.who===w),c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [(q.x*22-c.x)*c.s+L.left,((q.y-.5)*22-c.y)*c.s+L.top]}", w)
+        await p.touchscreen.tap(*at); await p.evaluate("()=>__step(40,1000/60)"); got = await p.evaluate("()=>[document.getElementById('toast').textContent,__g().ui.open]")
+        if not got[0].startswith(says) or got[1]: out.append(f'a tap on {w} at your desk says "{got[0]}", the bench open: {got[1]}')
+        await p.evaluate("()=>__step(240,1000/60)")
+        if w == 'bisi': break
+        t = await p.evaluate("()=>__g().s.t"); await p.evaluate("()=>__step(1800,1000/60)")
+        if await p.evaluate("()=>__visit()"): out.append(f'somebody else comes within ten minutes of {w}')
+        await p.evaluate("t=>{const s=__g().s;s.t=Math.max(s.t,t+590);s.graders=2;s.chillers=0}", t)
+    notes = await p.evaluate(kept, KEYS)
+    if [n[0] for n in notes] != KEYS: out.append(f'the log says {notes}')
+    if any(b[1] - a[1] < 600 for a, b in zip(notes, notes[1:])): out.append(f'two visits within ten minutes: {notes}')
+    await p.evaluate("()=>{const s=__g().s,u=__g().ui;s.t+=1200;window.__hour=9}"); await p.evaluate("()=>__step(1800,1000/60)")
+    if await p.evaluate("()=>__visit()") or len(await p.evaluate(kept, KEYS)) != 3: out.append('somebody comes a second time')
+    await ctx.close()
+    # nobody taps: she waits half a minute and goes, and the log has her name; a page opened again remembers; and with nobody hired for a job nobody says its line
+    ctx, p = await lab('s.engineers=0;s.graders=0;')
+    if not await until(p, 'desk', 120): out.append('untapped: Ines never came')
+    n = 0
+    while n < 90 and await p.evaluate("()=>!!__visit()"): await p.evaluate("()=>__step(60,1000/60)"); n += 1
+    if not 60 <= n <= 70: out.append(f'untapped: Ines stood there for {n} s')
+    if [k[0] for k in await p.evaluate(kept, KEYS)] != ['inesCame']: out.append(f'untapped: the log says {await p.evaluate(kept, KEYS)}')
+    await p.evaluate("()=>{const s=__g().s;s.t+=900;window.__hour=9}"); await p.evaluate("()=>__step(1800,1000/60)")
+    if await p.evaluate("()=>__visit()"): out.append(f'somebody comes who is not hired: {await p.evaluate("()=>__visit()")}')
+    if await p.evaluate("()=>__g().ui.notes.some(n=>n.k==='noMorning')"): out.append('the log says that nobody said good morning, and Ines has been')
+    for m in await p.evaluate("()=>{const e=document.getElementById('logT');return e.scrollHeight>e.clientHeight+2?[e.textContent]:[]}"): out.append(f'cut in the log: {m}')
+    # the page is opened again: the save knows that she has been, and she is on her bench
+    save = await p.evaluate("()=>{dispatchEvent(new Event('pagehide'));return localStorage.getItem('recursive-v5')}"); await ctx.close(); ctx, p, errors = await open_page(browser, save, '?river&people'); out += errors
+    if [k[0] for k in await p.evaluate(kept, KEYS)] != ['inesCame']: out.append('opened again, the log has forgotten that Ines came')
+    q = [q for q in await p.evaluate("()=>__named()") if q['who'] == 'ines']
+    if len(q) != 1 or q[0]['pose'] != 'p_sit_S_0': out.append(f'opened again, Ines is not on her bench: {q}')
+    await p.evaluate("()=>{const s=__g().s;s.t+=900;__step(1800,1000/60)}")
+    if await p.evaluate("()=>__visit()?.who") == 'ines': out.append('opened again, Ines comes a second time')
+    await ctx.close(); return out
+
+
 def smoke(browser):
     """The checks for a pool that runs them at once (test.py): each says how it went and returns whether it passed."""
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
@@ -1196,7 +1330,7 @@ def smoke(browser):
     async def told(name, f):
         out = await f
         print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 

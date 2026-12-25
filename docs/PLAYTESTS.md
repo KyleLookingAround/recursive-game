@@ -1738,3 +1738,11 @@ The card everybody plays blurred the shadow round its frame anew every frame. Th
 - `reveal_tell` now fails if any shadow is blurred while a run plays or its card flies off, in any room.
 - **Not measured:** a real phone.
 - What the tables cost (above) was read against the old card. Against this one they have less of a lead.
+
+**Ines, Otto and Bisi on the river** (24 Dec 2026, `?river&people`), looked at in stills at home size, at noon and at nine in the evening, at 60, 90 and 240 minutes:
+
+- All three can be picked out at 390 wide, at night too: Ines sits still where nobody else does, Bisi's cap is green with her face under it, Otto is slow. In grey with white hair Otto looked like a robot, so he wears plum.
+- **By the player's clock none of the three would be in after 19:01.** They keep the player's hours: on coming back at 21:00 all are at their habits within a minute (`three` in `tests/river_check.py`).
+- Graders queued up behind Otto on the bridge. They walk past him now.
+- Without the switch the river is the same picture to the dot, after a minute, at 12, 60 and 240 minutes and at 60 in the evening.
+- **Not known:** whether a newcomer uses a name unasked, or notices the visitor at the desk at all. Nothing points at it.
