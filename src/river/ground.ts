@@ -120,7 +120,7 @@ let wip: { id: number; key: string; q: number; el: HTMLCanvasElement; part: numb
 const PARTS = [3, 2];
 /** Paints the next piece of a square (or, with `whole`, all of it), and puts the square in its place when it is done. */
 function make(S: Scene, i: number, j: number, q: number, all: boolean) { const id = j * NX + i, n = Math.ceil(SQ * TS * q) + 1, cut = (k: number, of: number) => Math.round(n * k / of), x = B.x0 + i * SQ, y = B.y0 + j * SQ, t = 1 / (TS * q);
-  if (!wip || wip.id !== id || wip.key !== S.key || wip.q !== q) { const el = wip?.el || spare.pop() || document.createElement('canvas'); el.width = el.height = n; wip = { id, key: S.key, q, el, part: 0 }; }
+  if (!wip || wip.id !== id || wip.key !== S.key || wip.q !== q) { const el = wip?.el || spare.pop() || document.createElement('canvas'); el.width = el.height = n; el.id = 'square'; /* for checks: words painted across two squares are whole on the map */ wip = { id, key: S.key, q, el, part: 0 }; }
   const g = wip.el.getContext('2d', { alpha: false })!; g.setTransform(q, 0, 0, q, -x * TS * q, -y * TS * q);
   do { const i = wip.part % PARTS[0], j = (wip.part / PARTS[0]) | 0, l = cut(i, PARTS[0]), u = cut(j, PARTS[1]); paint(g, S, x + l * t, y + u * t, (cut(i + 1, PARTS[0]) - l) * t, (cut(j + 1, PARTS[1]) - u) * t); wip.part++; } while (all && wip.part < PARTS[0] * PARTS[1]);
   g.getImageData(0, 0, 1, 1); // read back, so that it is paid for in this frame and not in the one that joins the squares (as in `small`)

@@ -1,0 +1,39 @@
+# Ines, Otto and Bisi: the picture in my head
+
+24 Dec 2026, the founder, for whoever writes `docs/design/PEOPLE.md`. Nothing is built. It is a start, not a script: habits and lines may be bettered, the rules at the end stay.
+
+**In one line:** three people you'd know across the river by what they do, before a robot can do it.
+
+| | **Ines** | **Otto** | **Bisi** |
+|---|---|---|---|
+| Is | the first person you hire, a researcher in Mazes | the first grader | the first engineer, at the servers |
+| Looks like | mustard jacket, dark hair tied up, as in the exam's scene | the oldest here: white hair, a long grey cardigan | small, a green cap, always at a run |
+| **What you see from home** | eats lunch alone on the bench **on the island** | walks where everybody else takes the cart; last to leave in the evening | runs over the bridge both ways; everybody else walks |
+| **When the Machine is built** | her bench is gone. From then on she eats standing at the water on your side, looking at it | he still walks, and has less to carry | the Machine's cables come from her room. She is there more and runs less |
+| A tap, before | "Ines. She was here first. She has her lunch on the island." | "Otto. He reads every one twice." | "Bisi. She can tell which rack it is by the sound." |
+| A tap, after | "Ines. She has her lunch by the water now." | "Otto. He still reads them twice. There are fewer to read." | "Bisi. She says the new one makes no sound at all." |
+
+## When you meet them
+
+You see each from the day you hire them. Nobody introduces them. A tap gives the name from the first minute, and their house says it too: "Ines lives here, with somebody from the village."
+
+**They speak once each, in the first hours,** and come to you to do it: they walk to your office and stand by the desk. Tap, one line, and they go back.
+
+- **Ines, at the quiet visit around minute 60,** with a maze on paper: "I've looked at this one for an hour. I can't find anything wrong with it. That's what I don't like."
+- **Otto, the first time fewer than half of the runs get judged:** "I could go faster. I'd have to stop reading."
+- **Bisi, the first time power or water runs short:** "I opened a window. That isn't a plan."
+
+If you don't tap, they wait half a minute, look round your office and go back. They don't come again for it.
+
+## What stays, whatever is written
+
+- They live here like everybody: a house, a desk, the same evening walk. **Nothing they do changes a number.** You can't upgrade them, send them or lose them in this step.
+- Told apart from home without a name, by what they do and then by what they wear. No name floats over anybody.
+- Never red, and not the orange of the first buy: red is a cheat.
+- Not while a round is in play, not over another message, and never two of them within ten minutes.
+- About five mentions each in the whole game. No story, no speeches, nobody says how they feel. If a line explains, it goes.
+- **Nobody ever says why Ines moved.** That is the whole step in one picture, and the player has to find it.
+
+**Worked if** a newcomer uses a name unasked, or asks where Ines has gone after the Machine is built.
+
+**Dead if** they feel like a tutorial.

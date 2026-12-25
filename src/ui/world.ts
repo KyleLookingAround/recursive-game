@@ -44,8 +44,8 @@ export const PLACE3: {draw: ((c: Ctx,now: number,dt: number,G: Derived,ids: stri
 export const AFTER: ((G: Derived)=>void)[]=[];
 /** Drawn over the night and under the names. */
 export const OVER: ((c: Ctx)=>void)[]=[];
-/** The room the view is inside (src/river/inside.ts), and where its dock begins (CSS px from the lab's top). `leave`: the player took hold of the map. */
-export const inside: {id: string;foot: number;leave: ()=>void;tap: (x: number,y: number)=>void}={id:'',foot:0,leave(){},tap(){}};
+/** The room the view is inside (src/river/inside.ts), and where its dock begins (CSS px from the lab's top). `covers`: the dock hides everything below that, so the map is painted only above it. `leave`: the player took hold of the map. */
+export const inside: {id: string;foot: number;covers: boolean;leave: ()=>void;tap: (x: number,y: number)=>void}={id:'',foot:0,covers:false,leave(){},tap(){}};
 if(RIVER)cartFrom.say=k=>sentFrom(siteId(k));
 const HALL_TAP: Visible={id:'servers',site:false};let lastHalls=-1,lastCrew=-1;
 import { YARD, drawPlant, plantState, stepPlant } from './plant.ts';
@@ -222,7 +222,7 @@ const toastEl=$('toast');
 /** Go where something is done: the camera looks at the room or plot, and its sheet (the bench, for your office) opens. */
 function goRoom(id: string){const v=visibleRooms().find(v=>v.id===id);if(!v)return false;lookNow(id,LOOK*2);focus=id;fitY=null;
   try{if(v.id==='office'&&!v.site)openBench();else v.site?openSite(id):openRoom(id);}catch(err){reportErr(err);closeSheet();}return true;}
-toastEl.addEventListener('click',()=>{const id=tapId;if(id==='@shed'){dropToast();buzz(8);sawPlot();lookAtPlace(FACTORY_VIEW,LOOK*2);return;}if(!id||!visibleRooms().some(v=>v.id===id))return;dropToast();buzz(8);goRoom(id);});
+toastEl.addEventListener('click',()=>{const id=tapId;if(id==='@audit'){dropToast();buzz(8);cam.user=0;over=false;fitY=null;fitNext=false;return;} /* home shows the two inspectors from their first step down the street, so for whoever has dragged the map away the line leads home (the founder) */if(id==='@shed'){dropToast();buzz(8);sawPlot();lookAtPlace(FACTORY_VIEW,LOOK*2);return;}if(!id||!visibleRooms().some(v=>v.id===id))return;dropToast();buzz(8);goRoom(id);});
 /** The room a sentence is about: the one named last, else the one its subject belongs to. */
 function roomNamed(m: string,V: Visible[]=visibleRooms()): string | null {let at=-1,id: string | null=null;for(const v of V){const i=m.search(new RegExp('\\b'+roomName(v.id).replace(/[^\w ]/g,'.')+'\\b','i'));if(i>at){at=i;id=v.id;}}
   if(!id)for(const [re,r] of TOAST_ROOM)if(re.test(m)){id=r;break;}return id&&V.some(v=>v.id===id)?id:null;}
@@ -500,7 +500,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   if(RIVER&&toastEl.classList.contains('show')&&isHint(toastEl.textContent||'')&&besidePlot(toastEl.textContent||''))dropToast(); // a line about another place goes as the view comes to a plot
   stepLooks(dt,VA); // VA: a room built across the road gets its look too (below)
   const ft=free.top,fh=free.bottom-free.top;{const p=stepPin(dt,VA);const away=!!p&&(benchCover>0||outside(p));pin=p&&!away?p:null;const o=away?p:null;if(o&&!RIVER/* there the view stays home: the badge, the red gauge and the words at the edge lead to it, and a look sideways pushed grading off the screen */&&o!==pinOut&&!benchCover&&!cam.user&&now-(pinShown[o]??-1e9)>PIN_AGAIN){pinShown[o]=now;look[o]=LOOK;fitY=null;}pinOut=o;}const ht=toastRoom(VA),hr=ht&&!benchCover&&!outside(ht)?ht:null; // a hint about the office across the road takes taps but leaves the auto camera in the lab (MAP rule 3); the tap's look crosses the road
-  const tap=ht||(PLOT_HINT&&toastEl.textContent===PLOT_HINT&&toastEl.classList.contains('show')&&shedOpen(s)?'@shed':null); /* the workshop's plot is no room: its announcement leads to the ground, where the outline says the price */
+  const tap=ht||(PLOT_HINT&&toastEl.textContent===PLOT_HINT&&toastEl.classList.contains('show')&&shedOpen(s)?'@shed':RIVER&&cam.user&&toastEl.classList.contains('show')&&/^Audit! /.test(toastEl.textContent||'')?'@audit':null); /* the workshop's plot is no room: its announcement leads to the ground, where the outline says the price */
   if(tap!==tapId){tapId=tap;toastEl.classList.toggle('go',!!tap);}
   if((benchCover>0)!==(fitCover>0)||cam.user){fitY=null;fitNext=false;over=false;}fitCover=benchCover;if(cam.user||!benchCover||lookAt())far=null;
   if(fitNext&&far){fitNext=false;const y0=cam.y+free.top/cam.s,y1=cam.y+free.bottom/cam.s,x1=cam.x+W/cam.s;for(const v of VA){const r=LAY[v.id];if(v.id===far||r.x*TS>=cam.x&&(r.x+r.w)*TS<=x1&&r.y*TS>=y0&&(r.y+r.h)*TS<=y1)farSeen.add(v.id);}far=nextFar(VA);if(!far)fitY=farThen;} // the next of them, then home
@@ -547,7 +547,8 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   stepEdge(dt,VA,W,false);const zs=cam.s,d=dims.l[2],whole=(v: number,o: number)=>zs===lastS?(o-Math.round((o-v*zs)*d)/d)/zs:v,zx=whole(cam.x,view.x),zy=whole(cam.y,view.y);lastS=zs; // while the scale rests the map lies on whole canvas pixels, so a kept picture fits wherever a drag or a glide ends: a fraction off, every one in view was painted again, the ground too, and the lab stopped for a fifth of a second
 
   lz.y=zy;lz.s=zs;lz.on=true;
-  c.setTransform(dims.l[2],0,0,dims.l[2],0,0);c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
+  c.setTransform(dims.l[2],0,0,dims.l[2],0,0);const cut=!!inside.id&&inside.covers;if(cut){c.save();c.beginPath();c.rect(0,0,CW,view.y+inside.foot+2);c.clip();} // nobody sees what lies under the dock
+  c.fillStyle=COL.void;c.fillRect(0,0,CW,CH);
   c.save();c.translate(view.x,view.y);c.scale(zs,zs);c.translate(-zx,-zy);
   if(s.era>=2){const tt=now/1000;stars.forEach(st=>{c.globalAlpha=.2+.2*Math.sin(tt+st.p);c.fillStyle=COL.white;c.fillRect(st.x,st.y,1,1);});c.globalAlpha=1;}
   {const d=dims.l[2];setStillView(zs*d,(view.x-zx*zs)*d,(view.y-zy*zs)*d,!!cam.user&&!examBusy());}drawOutside(c,now,dt,G);
@@ -582,7 +583,7 @@ export function drawLab(now: number,dt: number,G: Derived){const[CW,CH]=dims.l||
   // the lab shows only in its window: above it, under the HUD and the note line's solid backing, the map is blanked
   // (Round 6 finding 5: room names showed faintly under the tracker when the camera panned); beside and below the
   // window it runs on. A fill, not a clip, so the canvas checks still tell a wall screen's clip from the window's edge.
-  c.fillStyle=COL.void;c.fillRect(0,0,CW,view.y+Math.max(0,free.note-4));for(const f of AFTER)f(G);
+  c.fillStyle=COL.void;c.fillRect(0,0,CW,view.y+Math.max(0,free.note-4));if(cut)c.restore();for(const f of AFTER)f(G);
   }
 // pan + tap: forgiving taps (fingers wobble), and a click fallback for phones that cancel the touch
 export let drag: { x: number; y: number; moved: boolean; multi: boolean; last: number[] } | null=null,lastTap=0;export const ptrs=new Map<number, number[]>();export let pinch: { d: number; m: number[] } | null=null;

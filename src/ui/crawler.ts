@@ -6,8 +6,9 @@ import { COL } from './colours.ts';
 import { LAY, TS } from './layout.ts';
 import { alpha } from './paint.ts';
 import { s } from './state.ts';
+import { RIVER } from '../river/plan.ts';
 
-const E = LAY.data.x + LAY.data.w, DX = [E + 1.2, E + 2.1, E + 3], DY = LAY.data.y + 3.2, R = 0.37; // dish centres and radius (tiles)
+const E = LAY.data.x + LAY.data.w, DX = RIVER ? [E - 3.3, E - 2.2, E - 1.1] : [E + 1.2, E + 2.1, E + 3], DY = LAY.data.y + (RIVER ? LAY.data.h + 1.75 : 3.2), R = RIVER ? 0.42 : 0.37; // dish centres and radius (tiles)
 const ang = new Float32Array(3).map((_, i) => i * 2.1);
 
 export function dishes() { const n = s.rooms.data ? s.crawlers || 0 : 0; return n >= 30 ? 3 : n >= 8 ? 2 : n >= 1 ? 1 : 0; }
@@ -19,9 +20,9 @@ export function stepCrawler(dt: number) {
 }
 export function drawCrawler(c: Ctx) {
   const n = dishes(); if (!n) return;
-  const ay = (DY - 1.4) * TS; // up to a line along the lawn, and in through the archive's east wall
+  const ay = (DY - (RIVER ? .85 : 1.4)) * TS; // up to a line along the lawn, and in through the archive's east wall
   c.strokeStyle = alpha('data', 0.35); c.lineWidth = 1; c.beginPath();
-  for (let i = 0; i < n; i++) { c.moveTo(DX[i] * TS, (DY - R) * TS); c.lineTo(DX[i] * TS, ay); } c.moveTo(DX[n - 1] * TS, ay); c.lineTo(E * TS, ay); c.stroke(); // cables into the archive
+  for (let i = 0; i < n; i++) { c.moveTo(DX[i] * TS, (DY - R) * TS); c.lineTo(DX[i] * TS, ay); } if (RIVER) { c.moveTo(DX[0] * TS, ay); c.lineTo(DX[2] * TS, ay); c.moveTo(DX[2] * TS, ay); c.lineTo(DX[2] * TS, (DY - 1.75) * TS); } /* there they stand on the grass south of it, clear of its name */ else { c.moveTo(DX[n - 1] * TS, ay); c.lineTo(E * TS, ay); } c.stroke(); // cables into the archive
   for (let i = 0; i < n; i++) {
     const x = DX[i] * TS, y = DY * TS, r = R * TS, a = ang[i], ca = Math.cos(a), sa = Math.sin(a);
     c.fillStyle = alpha('void', 0.45); c.beginPath(); c.ellipse(x + 2, y + 2.5, r, r * 0.6, a, 0, 7); c.fill();
@@ -32,5 +33,7 @@ export function drawCrawler(c: Ctx) {
     c.fillStyle = COL.data; c.fillRect(x + ca * r * 0.9 - 1, y + sa * r * 0.9 - 1, 2, 2);
   }
 }
+/** Where they stand, [x, y] in tiles. */
+export const DISHES = DX.map((x): [number, number] => [x, DY]);
 /** For checks: how many dishes stand and the first one's angle. */
 export function crawlerState() { return { dishes: dishes(), angle: ang[0] }; }

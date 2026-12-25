@@ -1602,6 +1602,17 @@ With all sixteen rooms and the stools in, inside against the home view by day (m
 
 Once more at minute 12 with the prices finding open floor, grading from inside against the same view, both settled: 2.1 / 3.1 against 1.9 / 2.8, 10.5% and 10.7%, 0.2 ms and just over the bar; at 60 it was no dearer. Against the same view with today's sheet open, which is what it takes the place of, 2.2 against 2.1 (median; the slowest 5% did not settle). A profile puts working out and placing what is for sale at about 2% of the frame; most of the rest is the view.
 
+**Under the bar (24 Dec 2026, later).** The room from inside against the page without `&panels` at the same view, median / slowest 5% in ms, settled readings:
+
+| | The view | Inside | |
+|---|---|---|---|
+| grading, 12 min | 2.2 / 3.6 | 2.1 / 3.4 | -5% / -6% |
+| Mazes, 12 min | 2.8 / 4.7 | 2.5 / 4.2 | -11% / -11% |
+| grading, 60 min | 3.3 / 4.9 | 2.8 / 4.6 | not settled: -15% / -6% |
+| grading, 240 min | 4.4 / 7.1 | 3.9 / 6.2 | -11% / -13% |
+
+Three things cost it. The dock asked the window its width each time it was written, four times a second, and the browser laid the whole page out on the spot to answer: that was the slowest 5%. The map was painted under the dock too, where nobody sees it. And the blueprint lay between pixels, so it was worked out anew at every frame. Not measured: a phone, night.
+
 ### Do the rooms spare taps? (24 Dec 2026)
 
 `tools/playtest/taps.py`: ten minutes from minute 25, the same shopping list bought by today's sheets and by going into the rooms. Buys are real presses; the way between them is counted. The bench is left alone.
@@ -1645,6 +1656,13 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 - **The count, same script:** 44 badge taps in the hour (53 before, 67 at first); 390 and 430 wide 7 (10 before). 18 of the 44 still lead to AI agents (28 before).
 - **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
 - **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
+
+### Following the orange tag alone (25 Dec 2026, by script)
+
+`next_step` in `tests/ui_check.py` on the river: a player who presses only the tag, a plot's price, the badge and a trouble's slip. On three seeds the first room improves itself after 52 to 54 minutes; on today's map, following the "next:" line, after 54 to 55.
+
+- **It said 70 to 120 at first, and the game was not to blame.** The rows the line may name are looked over five times a second, on the screen's clock. The script let ten lab seconds pass and drew four frames, so the lab saw its rows late and saved up instead of buying. A script that skips time has to draw a quarter of a second after it.
+- The quiet badge for a lone agent costs nothing: with and without it the times were the same.
 
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 
@@ -1703,3 +1721,20 @@ Every frame blurred the shadows of the table and its walls anew, and drew the ne
 - **One frame at the start of each run makes the pictures**: Mazes 16 ms against 9 at minute 12 and 23 against 15 at 240 (medians); Sorting 11 against 10 and 15 against 13.
 - The late bench also had the next card sticking out behind it as a black edge, when that one was a run of the room's own routine. It is gone.
 - **Not measured:** a real phone, whose blur may cost more or less than this machine's.
+
+### Today's card, its shadow drawn once (24 Dec 2026)
+
+The card everybody plays blurred the shadow round its frame anew every frame. The frame is the same for every run, so it is one picture now. The old card, the same page again, and the new card, a round of three played over and over, on the page without the river; median / slowest 5% in ms, one browser, nothing else running, two rounds of measuring.
+
+| | Old | New | |
+|---|---|---|---|
+| Mazes, 12 min | 6.5 / 9.8 | 4.7 / 7.4 | -28% / -25% |
+| Sorting, 12 min | 6.3 / 10.6 | 4.9 / 7.7 | -22% / -27% |
+| Mazes, 240 min | 11.5 / 16.7 | 9.2 / 13.7 | -20% / -18% |
+| Kernels, 240 min | 11.4 / 18.0 | 9.6 / 14.1 | -16% / -22% |
+
+- The table has a settled reading for each; the other round, settled or not, agreed (12% to 30% cheaper). No run has a slower first frame: the picture is made once for all.
+- **The picture is the same:** all eleven rooms' cards, old against new, are alike to the last dot at rest at a pixel ratio of 2 and 2.625 (which draws at 2), and within one step of shade at 1.5. While a card is swiped, at most 0.15% of the dots differ by a little.
+- `reveal_tell` now fails if any shadow is blurred while a run plays or its card flies off, in any room.
+- **Not measured:** a real phone.
+- What the tables cost (above) was read against the old card. Against this one they have less of a lead.
