@@ -1343,7 +1343,7 @@ async def once(browser, saves):
     ctx, p, errors = await open_page(browser, save, '?river'); out += errors
     await p.evaluate("()=>{__step(20,100);__tapWorks('jetty');__step(20,100)}")
     if await p.evaluate("()=>!!window.__once||__g().cam.s>1.2"): out.append('without the switch a plank hangs')
-    await p.evaluate("()=>__step(600,100)"); w = await p.evaluate("()=>[__works().here.jetty,__works().boards]")
+    await p.evaluate("()=>__step(300,200)"); w = await p.evaluate("()=>[__works().here.jetty,__works().boards]")
     if w[0] != 3 or not w[1] or abs(w[1][2] - 1.25) > .01: out.append(f'without the switch the jetty is not built, or not straight: {w}')
     await ctx.close()
 
@@ -1375,7 +1375,7 @@ async def once(browser, saves):
             elif came < 0: out.append('no event came, so the check of its waiting proves nothing')
         turns = [b['a'] - c['a'] for c, b in zip(q['deck'], q['deck'][1:])]
         if len(q['deck']) != 14 or abs(q['deck'][0]['a'] - q['way'] - a) > .01 or any(abs(t - a * q['hand']['more']) > .01 for t in turns): out.append(f"{how}: the planks do not follow the first ({a}, {q['deck'][:3]})")
-        await p.evaluate("()=>__step(600,100)")
+        await p.evaluate("()=>__step(300,200)")
         if await p.evaluate("()=>[__works().here.jetty,__once().lying]") != [3, 14]: out.append(f"{how}: after a minute the jetty has {await p.evaluate('()=>[__works().here.jetty,__once().lying]')}")
         if await p.evaluate("()=>__g().ui.notes.filter(n=>n.k==='onceShown').length") != 1 or await p.evaluate("()=>__g().ui.notes.some(n=>n.k==='builtJetty')"): out.append(f'{how}: the log does not say it once, or says that nobody showed them')
         await ctx.close()
@@ -1383,16 +1383,16 @@ async def once(browser, saves):
     for how in ('elsewhere', 'nobody'):
         ctx, p, touch, (x, y) = await begin(); await p.evaluate("()=>__step(60,1000/60)")
         if how == 'elsewhere': await touch('touchStart', (300, 650)); await touch('touchMove', (200, 500)); await touch('touchEnd'); await p.evaluate("()=>__step(30,1000/60)")
-        else: await p.evaluate("()=>__step(615,100)")
+        else: await p.evaluate("()=>__step(308,200)")
         q = await p.evaluate("()=>[__once().shown,__g().cam.user,document.getElementById('modal').classList.contains('show')]")
         if q != [{'jetty': 0}, 0, False]: out.append(f'{how}: it was not laid straight, or something else happened ({q})')
-        await p.evaluate("()=>__step(700,100)")
+        await p.evaluate("()=>__step(350,200)")
         if await p.evaluate("()=>[__once().lying,__g().ui.notes.some(n=>n.k==='onceShown')]") != [14, False]: out.append(f'{how}: the straight jetty is not whole, or the log speaks of it')
         await ctx.close()
     # closed while it hangs; and a lab that had its jetty before
     ctx, p, touch, _ = await begin(); kept = await p.evaluate("()=>{dispatchEvent(new Event('pagehide'));return localStorage.getItem('recursive-v5')}"); await ctx.close(); O = json.loads(save); (O.get('s') or O)['shed'].update(sent={'jetty': 3}, wait=0)
     for how, sv in (('closed while the plank hung', kept), ('a lab that had a jetty', json.dumps(O))):
-        ctx, p, errors = await open_page(browser, sv, '?river&once'); out += errors; await p.evaluate("()=>__step(600,100)"); q = await p.evaluate("()=>[__once().shown,__once().lying,__once().scene]")
+        ctx, p, errors = await open_page(browser, sv, '?river&once'); out += errors; await p.evaluate("()=>__step(300,200)"); q = await p.evaluate("()=>[__once().shown,__once().lying,__once().scene]")
         if q != [{'jetty': 0}, 14, None]: out.append(f'{how}: {q}')
         await ctx.close()
     # the shape at every angle, who walks on it, and the robots that mend
