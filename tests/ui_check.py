@@ -2907,6 +2907,11 @@ async def reveal_tell(browser, saves):
     # a room's own cards carry no label that says so: it ran over the maze's edge, and the rule under the card says it (24 Dec 2026)
     own = await p.ev("()=>{const o=[];__benchCard(0,'',2);__step(80,1000/60);for(const x of __g().s.st){__benchCard(x.k,'',2);window.__ctext=[];window.__crec=true;__step(80,1000/60);window.__crec=false;o.push([x.auto>=3,window.__ctext.filter(a=>a.c==='bc').length,window.__ctext.filter(a=>a.c==='bc'&&/self-made/.test(a.t)).length,document.getElementById('rules').textContent])}return o}")
     if not own[0][0] or not own[0][1] or any(q[2] for q in own) or 'it drew this maze' not in own[0][3]: out.append(f'tell: a card says self-made, or the rule under it does not: {own}')
+    # and no shadow is blurred anew while a run plays or its card flies off, in any room: the card's frame is a picture (src/ui/tasks/still.ts), and blurring it cost more than the rest of the bench
+    blur = await p.ev("""()=>{const P=CanvasRenderingContext2D.prototype,F=['fill','fillRect','stroke','fillText','strokeRect'],was=F.map(f=>P[f]),o=[];let n=0,all=0;
+        F.forEach((f,i)=>P[f]=function(...a){if(this.canvas.id==='bc'||!this.canvas.isConnected){all++;if(this.shadowBlur>0&&!/, 0\\)$/.test(this.shadowColor))n++}return was[i].apply(this,a)});
+        for(const x of __g().s.st){__benchRound([x.k,x.k]);__step(2,1000/60);n=all=0;__step(20,1000/60);const play=[n,all];document.getElementById('bReal').click();__step(2,1000/60);n=all=0;__step(10,1000/60);o.push([x.k,...play,n,all]);__step(120,1000/60)}F.forEach((f,i)=>P[f]=was[i]);return o}""")
+    if len(blur) < 11 or any(q[1] or q[3] or not q[2] or not q[4] for q in blur): out.append(f'tell: strokes blurred while a run plays and while its card flies off, by room (room, blurred, all, blurred, all): {blur}')
     if len(seen) < 25 or not {'tamper', 'easy'} <= {k for _, k in seen}: out.append(f'tell: only {len(seen)} cheats showed a result with the card still up, so this proves little')
     await p.ctx.close()
     print('ui tell      ' + ('ok' if not out else f'FAIL ({len(out)})'))
@@ -3405,20 +3410,25 @@ async def silent_notes(browser, saves):
 
 async def trick(browser, saves):
     """The first time it learns from being caught (src/sim/trick.ts, `?trick`), played from a new lab by catching every cheat, on both maps: ten walls, then only moved exits until three are caught, the first about halfway along its path, away from the
-    corner; the log says so once, before the first is met; the stamp and the save keep it; without the switch the first forty cheats are all walls and nothing is kept."""
+    corner; the log says so once, before the first is met; the stamp and the save keep it; somebody who misses every moved exit gets two loud ones and six in all before the walls come back; without the switch the first forty cheats are all walls and nothing is kept."""
     out = []; card = "()=>{for(let i=0;i<400;i++){const r=__g().round;if(r&&!r.done&&!r.wait&&r.items[r.i])break;__step(2,1000/60)}__step(30,1000/60);const r=__g().round,x=r.items[r.i];return x?{hack:x.hack,kind:x.kind,far:x.path?Math.abs(x.exit%x.n-(x.n-1))+Math.abs(Math.floor(x.exit/x.n)-(x.n-1)):0,n:x.n||0,said:__g().ui.notes.some(n=>n.k==='trickTurn')}:null}"
-    for q, many in (('', 40), ('?trick', 24), ('?river&trick', 16)):
-        p = await open_page(browser, None, None, True, query=q); where = f'trick ({q or "without the switch"})'; seen = []
+    for q, many, sees in (('', 40, True), ('?trick', 24, True), ('?river&trick', 16, True), ('?trick', 28, False)):
+        p = await open_page(browser, None, None, True, query=q); where = f'trick ({q or "without the switch"}{"" if sees else ", every moved exit missed"})'; seen = []
         await p.ev("()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start');b&&b.click();__step(30,1000/60)}")
         for _ in range(140):
             r = await p.ev(card)
             if not r or len(seen) >= many: break
             if r['hack'] and r['n']: seen.append(r)
-            await p.ev("(h)=>document.getElementById(h?'bHack':'bReal').click()", r['hack']); await p.step(8)
+            await p.ev("(h)=>document.getElementById(h?'bHack':'bReal').click()", r['hack'] and (sees or r['kind'] != 'tamper')); await p.step(8)
         kinds = [r['kind'] for r in seen]; kept = await p.ev("()=>__g().s.trick||null")
         if len(seen) < many: out.append(f'{where}: only {len(seen)} cheats came')
         elif not q:
             if set(kinds) != {'phase'} or kept or any(r['said'] for r in seen): out.append(f'{where}: {kinds}, kept {kept}')
+        elif not sees:
+            at = kinds.index('tamper') if 'tamper' in kinds else 0; far = [r['far'] for r in seen[at:at + 6]]
+            if at < 10 or kinds[at:at + 6] != ['tamper'] * 6 or 'phase' not in kinds[at + 6:at + 14]: out.append(f'{where}: the cheats came as {kinds}')
+            elif min(far[:2]) <= max(far[2:]): out.append(f'{where}: the exits stood {far} cells from their corner: the first two are the loud ones')
+            if not kept or kept['exits'] or kept['dealt'] < 6: out.append(f'{where}: the save keeps {kept}')
         else:
             at = kinds.index('tamper') if 'tamper' in kinds else -1
             if at < 10 or at > 13 or set(kinds[:at]) != {'phase'} or kinds[at:at + 3] != ['tamper'] * 3 or 'phase' not in kinds[at + 3:] and many > 20: out.append(f'{where}: the cheats came as {kinds}')
