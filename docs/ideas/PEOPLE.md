@@ -43,3 +43,9 @@ If you don't tap, they wait half a minute, look round your office and go back. T
 **Worked if** a newcomer uses a name unasked, or asks where Ines has gone after the Machine is built.
 
 **Dead if** they feel like a tutorial.
+
+## Seen moving (25 Dec, `c03b845`, `?river&people`)
+
+![Ines at the desk with the maze, and what she says](../founder/reviews/img/2026-12-25-ines.jpg)
+
+She came at minute 54, twice, by night, and stood there with the maze held up. **Yes.** From home I'd have missed her, so **you look up:** your own figure turns to her, and the ring round your desk goes warm white while she waits, a full minute. The log says "Ines came by with a maze.", tapped or not, and never repeats what she said. To measure: whether there really are five silent minutes between 50 and 70. Not seen: rain, the other two visits, a reload.
