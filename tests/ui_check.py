@@ -1071,21 +1071,37 @@ async def frame_time(browser, saves):
     return [] if ok else [f'median frame {med:.2f} ms is over the {FRAME_BUDGET_MS:.0f} ms budget']
 
 
+# from afar on the river: a part of the place that stands and has no plate, or whose plate is nearer to another part's room than to its own, unless that one's own plate is nearer still; and a plate with any of its points on a room, by its outline
+PARTS = """()=>{const c=__g().cam,l=document.getElementById('lab').getBoundingClientRect(),k=c.s*22,S=__signs().map(q=>({n:q[0],x:(q[1]-l.left)/k+c.x/22,y:(q[2]-l.top)/k+c.y/22,w:q[3]/k,h:q[4]/k})),R=__river(),bad=[],hides=[],V=visibleRooms();
+  const inside=(o,x,y)=>{let c=false;for(let i=0,j=o.length-1;i<o.length;j=i++){const[a,b]=o[i],[p,q]=o[j];if(b>y!==q>y&&x<(p-a)*(y-b)/(q-b)+a)c=!c}return c};
+  const gap=(s,id)=>{const r=__lay[id],x=s.x+s.w/2,y=s.y+s.h/2;return Math.hypot(Math.max(x-r.x-r.w,r.x-x,0),Math.max(y-r.y-r.h,r.y-y,0))},up=V.filter(v=>!v.site).map(v=>v.id);
+  const yours=['office','s0','grading','break','lounge'];  // the whole of your bank, which is named once your office stands: always
+  for(const a of R.parts){if(a.name==='your side')a.rooms=yours;const own=a.rooms.filter(id=>up.includes(id));if(!own.length)continue;const s=S.find(q=>q.n===a.name);if(!s){bad.push('no plate says "'+a.name+'", where '+own+' stands');continue}
+    if(a.name==='the village')continue;const near=Math.min(...own.map(id=>gap(s,id))),o=up.filter(id=>!own.includes(id)&&!R.parts.some(q=>q!==a&&q.rooms.includes(id)&&S.some(p=>p.n===q.name&&gap(p,id)<gap(s,id)))).map(id=>[gap(s,id),id]).sort((p,q)=>p[0]-q[0])[0];if(o&&o[0]+.3<near)bad.push('the plate "'+a.name+'" stands nearer to '+o[1]+' than to '+own)}
+  for(const s of S)for(const v of V){const o=R.shapes[v.id].poly;let hit=false;for(let i=0;i<=30&&!hit;i++)for(let j=0;j<=8&&!hit;j++)hit=inside(o,s.x+s.w*i/30,s.y+s.h*j/8);if(hit)hides.push([s.n,v.id])}
+  return [bad,hides]}"""
+
+
 async def campus_views(browser, saves):
     """The campus on a phone (owner and founder, 22 Dec 2026). Home: every room and plot in the home column is whole in
     the window with its name drawn whole, on a new lab and at 12, 50, 90 and 200 minutes, and nothing beside it is cut
     there. On the bigger plan (owner, 23 Dec 2026) the column at 200 minutes is taller than the window: it hangs from its top row, every room
     above the block's south row is whole and named, and that row shows its wall screens. Fit from home shows the whole campus: every room on the screen, every building's name on a plate that covers no
-    building (but for a one-room building's on its own floor, where no ground is nearer it than its neighbours), other plate, place to sit, car park or sign, and names the room while only one is built there, a finger's 44 px round the smallest; a tap on a building flies to it, and Fit comes home."""
+    building (but for a one-room building's on its own floor, where no ground is nearer it than its neighbours), other plate, place to sit, car park or sign, and names the room while only one is built there, a finger's 44 px round the smallest; a tap on a building flies to it, and Fit comes home.
+    On the river home is one place, not a column that grows: every room and plot that stands in it is whole and named (a plot by its price's tag), and what lies beyond runs on past the edge. From afar its buildings go by the
+    part of the place they stand in: every part where something stands has its plate, nearest to its own rooms, and no plate covers a room, another plate or a place to sit."""
     out = []
     for name, save in [('new lab', None), ('12 min', saves[12]), ('50 min', saves[50]), ('90 min', saves[90]), ('200 min', saves[200])]:
         p = await open_page(browser, None, save, False)
         await p.step(600)
         vis = await p.ev(VISIBLE); rooms = await p.ev("()=>visibleRooms()"); names = {t for t, *_ in await labels(p)}
-        hung, low = await p.ev("()=>__hung()"), max(q['y'] for q in PLOTS.values() if 0 <= q['x'] < 22 and q['y'] >= 0)
+        if river():  # a plot's name is on the tag with its price, not on the ground
+            h = await p.ev("()=>__river().home"); names |= {'+ ' + t.split(' $')[0] for t in await p.ev("()=>[...document.querySelectorAll('.otag,.ptag')].filter(e=>e.style.visibility==='visible').map(e=>e.textContent)")}
+        hung, low = not river() and await p.ev("()=>__hung()"), max(q['y'] for q in PLOTS.values() if 0 <= q['x'] < 22 and q['y'] >= 0)
         if hung and not any(PLOTS[v['id']]['y'] >= low for v in rooms): out.append(f'home view ({name}): the lab hangs from its top row before the block\'s south row is there')
         for v in rooms:
             r = await room_rect(p, v['id'])
+            if river() and (lambda q: q['x'] < h['x0'] or q['x'] + q['w'] > h['x1'] or q['y'] + q['h'] > h['y1'])(await p.ev('(id)=>__lay[id]', v['id'])): continue  # it stands beyond home
             if r[0] >= vis[2] or r[0] + r[2] <= vis[0] or r[1] >= vis[3] or r[1] + r[3] <= vis[1]: continue  # elsewhere on the campus
             if hung and PLOTS[v['id']]['y'] >= low:  # the block's south row, under a lab that hangs from its top row: its wall screens show, and it is a short drag down
                 if r[0] < -1 or r[0] + r[2] > 391 or r[1] + SEEN * r[3] / PLOTS[v['id']]['h'] > vis[3] + 2: out.append(f"home view ({name}): {v['id']} {[round(q) for q in r]} in the lowest row does not show its wall screen")
@@ -1105,6 +1121,11 @@ async def campus_views(browser, saves):
         signs, walls, own = await p.ev("()=>__signs()"), [await room_rect(p, v['id']) for v in rooms], await p.ev("()=>visibleRooms().map(v=>__houses().some(b=>b.length===1&&b[0]===v.id)?__roomName(v.id).toLowerCase():'')")
         stands = await p.ev("()=>{const c=__g().cam,q=document.getElementById('lab').getBoundingClientRect();return __standing().map(([x,y,w,h])=>[(x-c.x)*c.s+q.left,(y-c.y)*c.s+q.top,w*c.s,h*c.s])}")
         lone = await p.ev("()=>{const L=visibleRooms().filter(v=>!v.site).map(v=>v.id);return __houses().map(b=>b.filter(id=>L.includes(id))).filter(b=>b.length===1).map(b=>__roomName(b[0]).toLowerCase())}")
+        if river():
+            away, hides = await p.ev(PARTS)
+            if not signs:  # a new lab is so small that all of it is seen from near enough for the rooms' own names
+                said = {t for t, *_ in await labels(p)}; away = [f'no name on {q}' for q in own if q and q not in said] + ([] if any(own) else ['no room here'])
+            out += [f'whole campus ({name}): {q}' for q in away] + [f'whole campus ({name}): the plate "{q}" covers {i}' for q, i in hides]; lone, own, walls = [], [], []
         out += [f'whole campus ({name}): no plate says "{q}", the one room built in its building' for q in lone if q not in [a[0] for a in signs]]
         for q, r in [(q, r) for q, r in zip(own, walls) if q]:  # a one-room building's name stands by it or on it: a plate off to its side is nowhere near another building
             t = next((a[1:] for a in signs if a[0] == q), None)
@@ -4325,7 +4346,7 @@ SAME = {'load_over', 'time_away', 'buy_tens', 'buy_fives', 'record_chips', 'benc
 # OWN: the river has a check of its own that asks the same, in tests/river_check.py.
 OWN = {'zoom_far': 'nothing: this one looks at both maps by itself', 'bus': 'omnibus', 'trains': 'arrivals (the staff), boat (the racks), halls (where they stand)'}
 # NOT_YET: it asks after a place of today's map, and has to be given the river's. A name leaves this list when it passes there; none is to be asked less than it asks here.
-NOT_YET = {'camera': "today's home and its rows", 'frontier': "today's rows", 'campus_views': "today's quarters",
+NOT_YET = {'camera': "today's home and its rows", 'frontier': "today's rows",
            'crawler': 'the dish, still to come',
            'grad_badge': "today's camera", 'workshop': "today's lawn"}
 
