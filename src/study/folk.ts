@@ -8,7 +8,7 @@ import { tick } from '../ui/still.ts';
 export type P = [number, number];
 /** go: walk there through these points; do: a pose, facing `way` (radians, 0 = east, clockwise), for some seconds. */
 export type Step = { go: P[]; carry?: boolean } | { do: 'stand' | 'talk' | 'lean' | 'type' | 'sit' | 'mug'; way: number; secs: number };
-export interface Look { id?: string; jacket: string; skin: string; hair: string; rest: string }
+export interface Look { id?: string; jacket: string; skin: string; hair: string; rest: string; /** a cap's colour: it covers the top of the hair, with a brim under it */ cap?: string }
 export interface Actor { look: Look | null; steps: Step[]; i: number; t: number; x: number; y: number; a: number; v: number; d: number; len: number; line: P[]; run: number; tall?: number }
 export const TOP = 1.25; const PULL = 2.6, TURN = 7; // tiles a second, a second a second, radians a second
 export const N = -Math.PI / 2, S = Math.PI / 2, E = 0, W = Math.PI;
@@ -118,8 +118,11 @@ const dyed = new Map<string, HTMLCanvasElement>();
 function tint(key: string, q: number[], l: Look): HTMLCanvasElement { let el = dyed.get(key); if (el) { dyed.delete(key); dyed.set(key, el); return el; } // to the end of the line: the front is what was used longest ago
   if (!light) { const e = document.createElement('canvas'); e.width = folk.naturalWidth; e.height = folk.naturalHeight; const k = e.getContext('2d', { willReadFrequently: true })!; k.drawImage(folk, 0, 0); light = k.getImageData(0, 0, e.width, e.height).data; k.clearRect(0, 0, e.width, e.height); k.drawImage(mask, 0, 0); parts = k.getImageData(0, 0, e.width, e.height).data; }
   el = document.createElement('canvas'); const w = el.width = q[2], h = el.height = q[3], g = el.getContext('2d')!, W = folk.naturalWidth, out = g.createImageData(w, h), o = out.data, L = light, M = parts!, [J, K, H, R] = [l.jacket, l.skin, l.hair, l.rest].map(rgb), B = rgb(LOOK.folk.box);
+  let cut = -1, brim = -1; const C = rgb(l.cap || l.hair), D = C.map(v => v * .55); // a cap: the upper part of whatever hair the picture shows, and a darker brim under it, over hair and brow alike
+  if (l.cap) { let a = 1e9, b = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (M[((q[5] + y) * W + q[4] + x) * 4 + 2] > 128 && L[((q[5] + y) * W + q[4] + x) * 4 + 3]) { a = Math.min(a, y); b = Math.max(b, y); } cut = a + (b - a) * .5; brim = cut + (b - a) * .14; }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((q[5] + y) * W + q[4] + x) * 4, n = (y * w + x) * 4, a = L[i + 3]; if (!a) continue; let r = M[i] / 255, e = M[i + 1] / 255; const b = M[i + 2] / 255, both = Math.min(r, e); r -= both; e -= both; const z = Math.max(0, 1 - r - e - b - both);
-    for (let c = 0; c < 3; c++) o[n + c] = L[i + c] * 1.13 * (J[c] * r + K[c] * e + H[c] * b + R[c] * z + B[c] * both) / 255; o[n + 3] = a; }
+    const head = y < cut ? C : y < brim ? D : H; if (y >= cut && y < brim && e > .5) { for (let c = 0; c < 3; c++) o[n + c] = L[i + c] * 1.13 * D[c] / 255; o[n + 3] = a; continue; }
+    for (let c = 0; c < 3; c++) o[n + c] = L[i + c] * 1.13 * (J[c] * r + K[c] * e + head[c] * b + R[c] * z + B[c] * both) / 255; o[n + 3] = a; }
   g.putImageData(out, 0, 0); dyed.set(key, el); dyedBytes += w * h * 4; cost.dyed++;
   for (const [k, e] of dyed) { if (dyedBytes <= KEEP.dyed) break; dyedBytes -= e.width * e.height * 4; dyed.delete(k); } return el; }
 function make(key: string, q: number[], flip: boolean, k: number, look: Look | null | undefined, old?: Slot): Slot { const u = want * TS / (A.px * (q[6] || 1)) * k, el = old?.el || document.createElement('canvas'), w = Math.ceil(q[2] * u) + 2, h = Math.ceil(q[3] * u) + 2; bytes -= old ? el.width * el.height * 4 : 0;
@@ -134,7 +137,7 @@ export function done(c: Ctx) { run = false; c.setTransform(T.a, 0, 0, T.a, T.e, 
 /** Between pics() and done(): draws in the map's own px, over what is there. */
 export function world(c: Ctx, f: (c: Ctx) => void) { c.save(); c.setTransform(T.a, 0, 0, T.a, T.e, T.f); f(c); c.restore(); }
 /** One picture, its foot at (x, y) in tiles. */
-export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k = 1, look?: Look | null) { const q = A.at[name]; if (!q || !here(name)) return; const key = name + (flip ? '<' : '>') + k + (look ? look.id ??= look.jacket + look.skin + look.hair + look.rest : ''); let r = slots.get(key);
+export function pic(c: Ctx, name: string, x: number, y: number, flip = false, k = 1, look?: Look | null) { const q = A.at[name]; if (!q || !here(name)) return; const key = name + (flip ? '<' : '>') + k + (look ? look.id ??= look.jacket + look.skin + look.hair + look.rest + (look.cap || '') : ''); let r = slots.get(key);
   if (!r || r.q !== want && rest >= 6 && spare-- > 0) r = make(key, q, flip, k, look, r); r.used = frame;
   if (!run) c.setTransform(1, 0, 0, 1, 0, 0); const X = x * TS * T.a + T.e, Y = y * TS * T.a + T.f; if (r.q === want) c.drawImage(r.el, Math.round(X - r.ax), Math.round(Y - r.ay)); else { const z = want / r.q; c.imageSmoothingEnabled = false; c.drawImage(r.el, X - r.ax * z, Y - r.ay * z, r.el.width * z, r.el.height * z); c.imageSmoothingEnabled = true; } if (!run) c.setTransform(T.a, 0, 0, T.a, T.e, T.f); }
 /** One picture stretched by (sx, sy) about the point (px, py), in tiles: a board folding over, a table settling. Inside `into` only. */
@@ -152,5 +155,7 @@ const COLS = LOOK.folk.job, SK = LOOK.folk.skin, HR = LOOK.folk.hair, TR = LOOK.
 /** Someone's colours, from their job and a number of their own. */
 export const looks = (role: keyof typeof COLS, n: number): Look => ({ jacket: COLS[role], skin: SK[(n * 7 + 2) % 5], hair: HR[(n * 5 + 1) % 6], rest: TR[n % 3] });
 export const INES: Look = { jacket: COLS.ines, skin: SK[2], hair: HR[3], rest: LOOK.folk.inesRest };
+/** Ines, Otto and Bisi (src/river/who.ts). Nobody else wears their colours. */
+export const THREE: Record<'ines' | 'otto' | 'bisi', Look> = { ines: INES, otto: { jacket: COLS.otto, skin: SK[0], hair: LOOK.folk.white, rest: TR[0] }, bisi: { jacket: COLS.eng, skin: SK[4], hair: HR[0], rest: TR[0], cap: LOOK.folk.cap } };
 const TOWN = LOOK.folk.town;
 export const townLook = (n: number): Look => ({ jacket: TOWN[n % 6], skin: SK[(n * 3) % 5], hair: HR[(n * 5 + 3) % 6], rest: LOOK.folk.townRest[n % 3] });
