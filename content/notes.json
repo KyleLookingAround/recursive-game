@@ -278,6 +278,7 @@
     {"id": "trickTurn", "kind": "story", "since": "R1", "when": {"on": "trick"}, "text": "It has stopped walking through walls. I don't think it has stopped cheating."},
     {"id": "tellRuns", "kind": "story", "since": "R1", "when": {"all": [{"on": "minute", "gte": 55}, {"not": {"on": "minute", "gte": 75}}, {"on": "silent", "gte": 5}]}, "text": "I can tell the runs apart by now. I couldn't tell you how."},
     {"id": "noMorning", "kind": "story", "since": "R1", "when": {"all": [{"on": "minute", "gte": 63}, {"not": {"on": "minute", "gte": 75}}, {"on": "silent", "gte": 5}, {"on": "daytime"}]}, "text": "Nobody said good morning today. They were watching the screens."},
+    {"id": "onceShown", "kind": "record", "since": "R1", "text": "They looked at mine for a long time. Then they did it again."},
     {"id": "inesCame", "kind": "record", "since": "R1", "text": "Ines came by with a maze."},
     {"id": "ottoCame", "kind": "record", "since": "R1", "text": "Otto came by with a run in his hand."},
     {"id": "bisiCame", "kind": "record", "since": "R1", "text": "Bisi came by, and ran back."},

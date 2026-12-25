@@ -1852,3 +1852,11 @@ The card everybody plays blurred the shadow round its frame anew every frame. Th
 - Graders queued up behind Otto on the bridge. They walk past him now.
 - Without the switch the river is the same picture to the dot, after a minute, at 12, 60 and 240 minutes and at 60 in the evening.
 - **Not known:** whether a newcomer uses a name unasked, or notices the visitor at the desk at all. Nothing points at it.
+
+**Show it once, the jetty** (25 Dec 2026, `?river&once`), with real touches in a test page:
+
+- Each robot copies the plank before it. If all copied the player's, a crooked jetty looked straight from home.
+- **The swing first died too fast:** worked through for 400 made-up hands, an ordinary one ended with a bend of 5 degrees. Now the plank swings freely on its rope and calms only in the hand. The middle of the ordinary hands is 17 degrees, of the hasty 28, and of those who hold it still for five seconds or more 2.
+- Somebody coming back from the end of the jetty walked over the water: the nearest path from there is across the river. They go back over the planks now.
+- Without the switch both maps are the same picture to the dot, at 12, 60, 100 and 240 minutes and at 60 in the evening.
+- **Not known:** whether it reads as somebody's jetty or as a mistake. A real thumb on a real phone.

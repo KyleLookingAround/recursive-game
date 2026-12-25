@@ -13,6 +13,7 @@ import { KEEP, RIVER, keepSide, within } from '../river/plan.ts';
 import { FIRST, HOMES, PER, STOP, VILLAGERS, comesBy, empty, doorWay, houseAt, houseOf, isKept, keep, outOf, placeOf, settle, staffNow, verge, wayIn } from '../river/village.ts';
 import { clearRoad, expected, fetch, onlyThese, stepBus } from '../river/bus.ts';
 import type { House } from '../river/village.ts';
+import { ashore } from './once.ts';
 import { DESK, NAME, PACE, PEOPLE, PLACE, whoAt, whoIs } from '../river/who.ts';
 import type { Who } from '../river/who.ts';
 import { clearLine, coming, send, stepRail } from '../river/railway.ts';
@@ -69,7 +70,7 @@ export function routeTo(p: Person,room: string | null,tx?: number,ty?: number): 
   if(!room){pts.push([GATE_X,-1.6]);return pts;}
   pts.push([tx!,ty!]);return pts;}
 /** The same on the river, where home is a door on the village street: out of it in the morning and in at it at dusk, or to the bus stop. Whoever turns round on the way goes on along the ways from there. */
-function riverRoute(p: Person,room: string | null,tx?: number,ty?: number): Pt[] {const from=between(p)?null:p.cur,pts: Pt[]=[],inner=(id: string): Pt=>{const d=doorOf(id);return[d.xIn,d.yIn];};
+function riverRoute(p: Person,room: string | null,tx?: number,ty?: number): Pt[] {const dry=ashore(p.x,p.y);if(dry){const z=dry[dry.length-1];return[...dry,...riverRoute({...p,x:z[0],y:z[1],cur:null},room,tx,ty)];}const from=between(p)?null:p.cur,pts: Pt[]=[],inner=(id: string): Pt=>{const d=doorOf(id);return[d.xIn,d.yIn];};
   if(room&&from===room)return[[tx!,ty!]]; if(from)pts.push(inner(from));
   if(room){const own=homeWay(p),k=own[own.length-1],home=!from&&Math.hypot(own[0][0]-p.x,own[0][1]-p.y)<.6; // from their own door: to the street first
     pts.push(...(home?own.slice(1):[]),...verge(keepSide(from?way(from,room):home?wayFrom(k[0],k[1],room):wayFrom(p.x,p.y,room),KEEP.people)),inner(room),[tx!,ty!]);return pts;}
