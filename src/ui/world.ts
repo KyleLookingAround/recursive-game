@@ -53,6 +53,7 @@ import { crateState, drawCrates } from './crates.ts';
 import { crawlerState, drawCrawler, stepCrawler } from './crawler.ts';
 import { drawFibre, fibreState } from './fibre.ts';
 import { doorBadge, doorBox, robotAt, setWakeLook, tapRobot, wakeBusy, wakeClose } from './waking.ts';
+import { setOnceAt, setOnceLook } from './once.ts';
 import { FACTORY_VIEW, boards, worksBox, drawOutlines, drawWorks, sawPlot, setFly, setLookOnce, tapWorks, worksAt, worksBadge } from './workshop.ts';
 import { said } from '../river/words.ts';
 import { machineOffered } from './sockets.ts';
@@ -269,7 +270,7 @@ export const inView=(id: string)=>!over&&onScreen(LAY[id],camW);
 /** Fly to a building tapped on the whole campus: the camera becomes the player's, at the home scale, with the building in the middle. */
 /** The player's own camera goes to a box on the map (tiles) and stays theirs: only ever for a tap that asked for it. Fit brings it home. */
 function flyBox(b: Box){over=false;fitY=null;fitNext=false;if(!cam.user){cam.user=1;cam.ts=cam.s;}const w=(b.w+3)*TS,h=(b.h+4)*TS,fh=free.bottom-free.top;cam.ts=clamp(Math.min(camW/w,fh/h),farScale(),Math.max(cam.s,1.1));cam.ux=(b.x+b.w/2)*TS-camW/2/cam.ts;cam.uy=(b.y+b.h/2)*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
-setFly(flyBox);setLookOnce(lookAtPlace);
+setFly(flyBox);setLookOnce(lookAtPlace);setOnceLook((b,secs)=>{if(b){lookAtPlace(b,secs);placeNear=true;}else if(!cam.user&&showK===PLACE)showLook=Math.min(showLook,secs);});setOnceAt(e=>{const r=$('lab').getBoundingClientRect();return[((e.clientX-r.left)/cam.s+cam.x)/TS,((e.clientY-r.top)/cam.s+cam.y)/TS];});
 function flyTo(id: string){const b=BUILDINGS.find(b=>b.rooms.includes(id))!,P=partsOf(b,i=>shownNow.has(i));if(!P.length)return;over=false;const V=visibleRooms().filter(v=>!outside(v.id)),x0=Math.min(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),x1=Math.max(...P.map(p=>p[0]+p[2])),y1=Math.max(...P.map(p=>p[1]+p[3]));
   cam.user=1;cam.ts=clamp(Math.min(view.w/((x1-x0+1.6)*TS),(free.bottom-free.top)/((y1-y0+1.6)*TS)),fitScale(V,view.w),1.7);cam.ux=(x0+x1)/2*TS-view.w/2/cam.ts;cam.uy=(y0+y1)/2*TS-(free.top+free.bottom)/2/cam.ts;clampCam();}
 function nextPage(V: Visible[],cur: number,ch: number,hi: number,lo: number,home: number): number | null {

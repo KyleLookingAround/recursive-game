@@ -80,7 +80,7 @@ function leave(p: Person) { visit = null; p.after = null; p.pose = undefined; go
 /** The visitor was tapped: one line, and they go. */
 function hear(v: Visit): string { v.at = 'done'; note(v.who + 'Came'); /* that they came, and no more: what they said has just been said */ const p = one(v.who)!; p.t = 2; p.after = () => leave(p); return NAME[v.who] + ': ' + SAYS[v.who]; }
 /* From here on two of the log's own lines give way: nobody says that nobody said good morning once Ines is about to come, or has; and minute 60 is hers. */
-if (PEOPLE) HOLDS.of = id => s.st[0].res > 1 && (id === 'noMorning' || id === 'tellRuns' && s.t > 58 * 60 && came('ines') == null);
+if (PEOPLE) { const also = HOLDS.of; HOLDS.of = id => !!also?.(id) || s.st[0].res > 1 && (id === 'noMorning' || id === 'tellRuns' && s.t > 58 * 60 && came('ines') == null); }
 
 /** dt: real seconds; `live`: how fast the lab runs now. */
 export function stepNamed(dt: number, G: Derived, live: number) {

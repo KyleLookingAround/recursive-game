@@ -30,7 +30,7 @@ const HALL: OrderId = 'greathall';
 /** price: fixed when the ground opens. at: when the shed was built (absent: not yet). made: robots so far; part: how much of the next
  *  one is done, 0 to 1. line, wait: how many are on the line and on the grass. sent: how many each order has had. on: the order
  *  they go to. hello: the first robot has set out (1) for the player's office, and has stood there (2): the page walks it, once. */
-export interface Shed { price: Decimal; at?: number; made: number; part: number; line: number; wait: number; sent: Partial<Record<OrderId, number>>; on?: OrderId; hello?: 1 | 2; }
+export interface Shed { price: Decimal; at?: number; made: number; part: number; line: number; wait: number; sent: Partial<Record<OrderId, number>>; on?: OrderId; hello?: 1 | 2; /** The angle of the first piece the player laid of an order, in degrees; 0: a robot laid it (src/ui/once.ts). Looks only. */ shown?: Partial<Record<OrderId, number>>; }
 
 export const orderOf = (id: OrderId) => ORDERS.find(o => o.id === id)!;
 export const sentTo = (s: State, id: OrderId) => s.shed?.sent[id] || 0;
