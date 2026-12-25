@@ -1,6 +1,6 @@
 # Show it once
 
-25 Dec 2026, for the founder and the coordinator. A page, not code. Step 6 of `docs/founder/PLAN.md`.
+25 Dec 2026, for the founder and the coordinator. Step 6 of `docs/founder/PLAN.md`. **The founder said yes the same day: the jetty only, on the river, behind a switch of its own.** No code yet. Two things come first: the picture before three people who haven't read this page, and the river's "next:" line and edge sign settled.
 
 **In one line:** you lay the first plank, and every robot copies the one before it.
 
@@ -75,7 +75,7 @@ Four things on the map in your own hand. No number changes. Another player's jet
 
 ## The bounds
 
-- The log's line for a finished jetty says "nobody had to show them how deep the pond is". It has to go, or be said another way.
+- The log's line for a finished jetty says "nobody had to show them how deep the pond is". It goes, and nothing takes its place.
 - Never during a round, an exam, a visit or under a sheet. It starts only from your tap.
 - The bend stops at 50 degrees, and never reaches the far bank or the boats' way.
 - The save keeps one number for each job.
@@ -91,8 +91,13 @@ Four things on the map in your own hand. No number changes. Another player's jet
 - **Worked if** somebody shows a friend their crooked jetty.
 - **Dead if** a newcomer asks how to fix it, or lays the second job's piece more carefully because they think the first was marked. *Cheapest test:* the picture above, shown to three people: "whose is this, and is it broken?"
 
-## For the founder to settle
+## Settled by the founder, 25 Dec
 
-1. Before the waking, in the four jobs as they are? I'd say yes.
-2. How strong may the bend be? Half of it still shows from home, so this is taste. I'd keep the full 50 degrees for whoever lets go at the worst moment.
-3. A bigger jetty, for this alone? Without it there are too few planks for a bend.
+1. It comes before the waking, in the four jobs as they are.
+2. Fifty degrees at the most. An unthinking hand ends at 20 to 30.
+3. A bigger jetty, for this.
+4. The log's line stays as it is above. The old one about the pond goes, and nothing takes its place.
+5. **The test passes if nobody wants to fix it.** "Whose is this?" "Is it broken?" If they call it broken, half the bend is tried before giving up.
+6. While the plank hangs, a finger on it moves it. A finger anywhere else ends it, like tapping away, and never moves the map. A robot then lays it straight.
+7. A robot that mends things leaves it alone, and a check says so.
+8. "Perfect is what you get when nobody was there" is never said in the game.
