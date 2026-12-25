@@ -1,125 +1,166 @@
 #!/usr/bin/env python3
-"""One page that times the 3D look against the flat one on a real phone.
+"""One page that times the river by day and by night on a real phone.
 
-Usage:  python3 tools/phone_test.py out.html [--mins 240]       after `npm run build`
-        python3 tools/phone_test.py out.html --run              also run it here, headless, and print what it found
-        python3 tools/phone_test.py out.html --run --shot r.png tap the button as a player would, and keep a picture of the result
+Usage:  python3 tools/phone_test.py out.html                    after `npm run build`: one file, everything in it
+        python3 tools/phone_test.py out.html --run              also play it here, headless, from the button to the result, and print what it found
+        python3 tools/phone_test.py out.html --shots DIR        also keep a picture of every state it can be in, at 360 and at 390 wide
 
-The page holds the built game once and opens it twice, each in a frame of its own: the flat look and the 3D look, on the
-same save made here. A save is kept in memory: the browser's own storage is never read or written, so a player's save is
-safe, and nothing is sent anywhere. Its "speed test" button shows one frame at a time and moves its camera by itself:
+The page opens with one button, "Start", and then wants nothing more. It first counts the screen's own ticks with nothing drawn; if the
+phone or the frame the page is shown in holds it back, it says so and gives no number. Then it holds the built game twice, each in a frame
+of its own, with a lab of minute 12 and one of minute 240, and shows them by turns, lying still and moving, at noon and at one at night
+(the hour the light is drawn for: the people are the same), each case twice, in opposite orders, a set time each: about a minute in all.
+At the end three plain lines, and one line with every figure, to copy.
 
-  day rest, day pan, day zoom, night rest (the lab's clock set to one at night)
+A frame is late when it took more than one and a half of the screen's ticks. A save is kept in memory: the browser's own storage is never
+read or written, so a player's save is safe, and nothing is sent anywhere.
 
-each look in turn, twice, in opposite orders, and then says in plain words how many frames came late in each look (a
-frame is late when it took more than one and a half of the screen's ticks), with the page's own work per frame under it.
+The line to copy: the screen, its ticks a second, then for each case (minute, day or night, still or moving) late/all frames, the mean
+time from frame to frame and the mean time inside the page's own code, in ms. Go by the first two: a night's blends make the browser paint
+in the middle of the code, so its own time reads high for the same frame.
 
-Read the late frames and the frame-to-frame time, not the work, across looks: a browser paints after the page's code has
-run, except where a blend other than the plain one makes it paint at once. The 3D look's night multiplies its light over
-the map, so about 10 ms of painting that the flat look does after its code falls inside the 3D look's (measured here: 10 ms
-in the canvas's `restore` at night, the same 10 ms after the code by day).
-
-Covers: src/study/** (what the 3D look costs on a phone)
+Covers: src/study/** (what the 3D look costs on a phone), src/river/** (the river's night)
 """
-import argparse, asyncio, glob, json, os, shutil, subprocess, sys
+import argparse, asyncio, base64, glob, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MINS = (12, 240)
 
-# In front of the game, inside each frame: storage set aside, the look asked for, the hour its light is drawn for, and the time spent in the page's own code.
+# In front of the game, inside each frame: storage set aside, the river asked for, the hour its light is drawn for, and the time spent in the page's own code.
 INNER = r"""<script>
 (() => { 'use strict';
 const mem = { 'recursive-v5': SAVE, 'recursive-v5-t': String(Date.now()) };
 const fake = { getItem: k => k in mem ? mem[k] : null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }, clear() {}, key: () => null, get length() { return Object.keys(mem).length; } };
 let safe = false; try { Object.defineProperty(window, 'localStorage', { configurable: true, get: () => fake }); safe = window.localStorage === fake; } catch (e) {}
-if (!safe) { document.documentElement.innerHTML = '<p style="font:20px monospace;color:#fff;background:#111;padding:24px">This test could not set the browser\'s storage aside, so it has stopped before touching a save.</p>'; throw new Error('storage not set aside'); }
-window.__q = LOOK;
+if (!safe) { window.__unsafe = true; throw new Error('storage not set aside'); }
+window.__q = 'river';
 const raf = window.requestAnimationFrame.bind(window), now = () => performance.now(); let code = 0;
 window.requestAnimationFrame = f => raf(t => { const a = now(); try { f(t); } finally { code += now() - a; } });
-window.__speed = { frame: () => new Promise(r => raf(r)), took: () => { const c = code; code = 0; return c; },
-  hour: h => { if (h == null) delete window.__hour; else window.__hour = h; } }; // the hour the lab's light is drawn for, or (no hour) the real one
+window.__speed = { frame: () => new Promise(r => raf(r)), took: () => { const c = code; code = 0; return c; }, hour: h => { window.__hour = h; } };
 })();
 </script>
 """
 
-OUTER = r"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Recursive: speed of the 3D look</title>
-<style>html,body{margin:0;height:100%;background:#0b0b0d;overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head><body>
+OUTER = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Recursive: how fast is the night?</title>
+<style>
+html,body{margin:0;height:100%;background:#0b0b0d;color:#e9e7e2;font:17px/1.45 system-ui,-apple-system,sans-serif;overflow:hidden}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;visibility:hidden}
+#veil{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+#veil.run{align-items:flex-end;padding:12px}
+#box{box-sizing:border-box;width:100%;max-width:420px;max-height:100%;overflow:auto;background:rgba(18,19,22,.97);border:1px solid #3a3b40;border-radius:14px;padding:20px}
+.run #box{padding:12px 16px}
+h1{font-size:21px;line-height:1.25;margin:0 0 8px}p{margin:0 0 12px;color:#c4c1ba}
+button{display:block;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:10px;background:#ed731f;color:#111;font:700 18px system-ui,-apple-system,sans-serif}
+button.quiet{background:#26272b;color:#e9e7e2;font-weight:600;font-size:16px;min-height:46px;margin-top:10px}
+.line{font-size:20px;font-weight:700;line-height:1.3;margin:0 0 8px;color:#fff}
+#bar{height:6px;background:#2d2e33;border-radius:3px;margin-top:8px}#bar i{display:block;height:100%;width:0;background:#ed731f;border-radius:3px}
+#copy{box-sizing:border-box;width:100%;height:156px;margin-top:8px;padding:10px;background:#0b0b0d;color:#c4c1ba;border:1px solid #3a3b40;border-radius:8px;font:12px/1.5 ui-monospace,Menlo,monospace;resize:none}
+</style></head><body>
+<div id="veil"><div id="box"></div></div>
 <script type="text/plain" id="game">GAME</script>
 <script>
 (() => { 'use strict';
-const SAVE = SAVEJSON, INNER = INNERJSON, page = document.getElementById('game').textContent.replace(/<\\\/script/g, '</' + 'script');
-const LOOKS = ['flat', 'new'], Q = { flat: 'flat', new: 'look' }, F = {};
-for (const l of LOOKS) { const f = document.createElement('iframe'), i = page.indexOf('<script'); f.srcdoc = page.slice(0, i) + INNER.replace('SAVE', () => JSON.stringify(SAVE)).replace('LOOK', () => JSON.stringify(Q[l])) + page.slice(i); f.style.display = l === 'new' ? 'block' : 'none'; document.body.append(f); F[l] = f; }
-const win = l => F[l].contentWindow, show = l => { for (const k of LOOKS) F[k].style.display = k === l ? 'block' : 'none'; }; // the look that is not shown is not drawn: a frame out of sight gets no frames
-const MOVES = { rest: (c, o, i) => {}, pan: (c, o, i) => { c.user = 1; c.ts = c.s = o.s; c.ux = c.x = o.x + 20 * Math.sin(i / 47); c.uy = c.y = o.y + 150 * Math.sin(i / 60); },
-  zoom: (c, o, i) => { c.user = 1; c.ts = c.s = o.s * (1.2 + .4 * Math.sin(i / 60)); c.ux = c.x = o.x; c.uy = c.y = o.y; } };
-const CASES = [['day rest', 12, 'rest'], ['day pan', 12, 'pan'], ['day zoom', 12, 'zoom'], ['night rest', 1, 'rest']];
-const at = (v, q) => v.length ? v.slice().sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(v.length * q))] : 0, mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+const SAVES = SAVEJSON, INNER = INNERJSON, page = document.getElementById('game').textContent.replace(/<\\\/script/g, '</' + 'script');
+const MINS = Object.keys(SAVES), F = {}, veil = document.getElementById('veil'), box = document.getElementById('box'), framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const WARM = 800, TIMED = 2400, HOURS = { day: 12, night: 1 }, WAYS = ['still', 'moving'], CASES = MINS.flatMap(m => Object.keys(HOURS).flatMap(h => WAYS.map(w => [m, h, w])));
+const at = (v, q) => v.length ? v.slice().sort((a, b) => a - b)[Math.min(v.length - 1, Math.floor(v.length * q))] : 0, mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0, tick = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
+class Stop extends Error {} let gone = false; document.addEventListener('visibilitychange', () => { if (document.hidden) gone = true; });
+const whole = () => { if (gone || document.hidden) throw new Stop('away'); };
+const say = (h, cls) => { veil.className = cls || ''; box.innerHTML = h; };
 
-async function run(say, o = {}) { const N = o.frames || 150, T = {}, home = {};
-  for (const l of LOOKS) { T[l] = {}; for (const [n] of CASES) T[l][n] = { code: [], gap: [] }; }
-  const ready = async l => { show(l); const w = win(l); for (let i = 0; i < 900 && !(w.__speed && w.__phone && (l === 'flat' || w.__phone.ready())); i++) await new Promise(r => requestAnimationFrame(r)); if (!w.__phone) throw new Error('the ' + l + ' look did not start'); };
-  const go = async (l, m, n, i0, keep) => { const w = win(l), S = w.__speed, c = w.__phone.cam, h = home[l]; let last = 0; S.took(); for (let i = 0; i < n; i++) { MOVES[m](c, h, i0 + i); const t = await S.frame(); if (keep && last) { keep.gap.push(t - last); keep.code.push(S.took()); } else S.took(); last = t; } };
-  for (const l of LOOKS) { await ready(l); win(l).__speed.hour(12); await go(l, 'rest', 60, 0, null); const c = win(l).__phone.cam; home[l] = { s: c.s, x: c.x, y: c.y }; }
-  const orders = o.once ? [LOOKS] : [LOOKS, LOOKS.slice().reverse()]; let step = 0; const steps = orders.length * LOOKS.length * CASES.length;
-  for (let r = 0; r < orders.length; r++) for (const l of orders[r]) { show(l); for (const [n, hour, m] of CASES) { say(`timing ${++step} of ${steps}: ${l}, ${n}`); const w = win(l), c = w.__phone.cam; w.__speed.hour(hour); c.user = 0; await go(l, 'rest', 40, 0, null); await go(l, m, 12, r * N, null); await go(l, m, N, r * N + 12, T[l][n]); } }
-  for (const l of LOOKS) { win(l).__speed.hour(null); win(l).__phone.cam.user = 0; } show('new');
-  const all = []; for (const l of LOOKS) for (const [n] of CASES) all.push(...T[l][n].gap); const tick = at(all, .1); // the screen's own tick: the quick frames, not the middle one (a slow phone's middle frame is already late)
-  const R = { device: { ua: navigator.userAgent, w: innerWidth, h: innerHeight, dpr: devicePixelRatio }, tick, looks: {} };
-  for (const l of LOOKS) { const by = {}; let late = 0, n = 0; for (const [k] of CASES) { const t = T[l][k], x = t.gap.filter(g => g > tick * 1.5).length; late += x; n += t.gap.length; by[k] = { late: x, frames: t.gap.length, code: mean(t.code), code95: at(t.code, .95), gap: mean(t.gap), gap95: at(t.gap, .95) }; } R.looks[l] = { late, frames: n, by }; }
-  return R; }
+/** The screen's own tick with nothing drawn, ms; 0 if hardly any came. */
+async function bare() { const g = []; let last = 0, run = true; (async () => { while (run) { const t = await tick(); if (last) g.push(t - last); last = t; } })(); await wait(1400); run = false; return g.length < 20 ? 0 : at(g.slice(5), .5); }
+async function load(m) { const f = document.createElement('iframe'), i = page.indexOf('<script'); f.srcdoc = page.slice(0, i) + INNER.replace('SAVE', () => JSON.stringify(SAVES[m])) + page.slice(i); document.body.append(f); F[m] = f; f.style.visibility = 'visible';
+  for (const t0 = performance.now(); ;) { await wait(100); whole(); const w = f.contentWindow; try { void (w && w.__speed); } catch (e) { throw new Stop('sealed'); } if (w && w.__unsafe) throw new Stop('storage'); if (w && w.__speed && w.__phone && w.__phone.ready()) break; if (performance.now() - t0 > 25000) throw new Stop('start'); }
+  const w = f.contentWindow, c = w.__phone.cam; w.__speed.hour(12); for (const t0 = performance.now(); performance.now() - t0 < 1500;) await w.__speed.frame(); whole(); f.home = { s: c.s, x: c.x, y: c.y }; }
+const show = m => { for (const k in F) F[k].style.display = k === m ? 'block' : 'none'; }; // the one that is not shown is not drawn: a frame out of sight gets no ticks
 
-const f1 = v => v.toFixed(1);
-function report(box, R) { const d = R.device, A = R.looks.flat, B = R.looks.new;
-  let h = `<div style="font-size:12px;opacity:.7">${d.w}×${d.h} @${d.dpr}, the screen ticks every ${f1(R.tick)} ms</div>
-<div style="margin-top:8px;font-size:15px;color:#ff8a3d">FRAMES THAT CAME LATE</div>
-<div style="font-size:21px;font-weight:600">flat look: ${A.late} of ${A.frames}</div><div style="font-size:21px;font-weight:600">3D look: ${B.late} of ${B.frames}</div>`;
-  for (const [k] of CASES) { const a = A.by[k], b = B.by[k]; h += `<div style="margin-top:9px;font-size:14px;color:#ff8a3d">${k}</div>
-<div style="font-size:14px;white-space:pre">flat  late ${String(a.late).padStart(3)} of ${a.frames}  work ${f1(a.code).padStart(4)} ms\n3D    late ${String(b.late).padStart(3)} of ${b.frames}  work ${f1(b.code).padStart(4)} ms</div>
-<div style="font-size:11.5px;opacity:.75;white-space:pre">slowest 5% of work: ${f1(a.code95)} / ${f1(b.code95)} ms\nframe to frame:     ${f1(a.gap)} / ${f1(b.gap)} ms</div>`; }
-  h += `<div style="margin-top:10px;font-size:11.5px;opacity:.7">late: a frame that took more than one and a half ticks of the screen. work: the time inside the page's own code each frame, mean. It is not the whole cost of a frame, and the two looks split it differently: the browser paints most of a frame after the code has ended, but the 3D look's night makes it paint in the middle of the code, so its night work reads high for the same frame. Late frames and frame to frame count everything: go by those. Each look ran every case twice, in opposite orders.</div>`;
-  box.innerHTML = h; const mk = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'margin:12px 8px 0 0;font:15px monospace;padding:10px 18px;background:#222;color:#fff;border:1px solid #555;border-radius:8px'; b.onclick = f; box.append(b); };
-  mk('close', () => box.parentNode.remove()); mk('again', () => { box.parentNode.remove(); start(); }); mk('show flat', () => { box.parentNode.remove(); show('flat'); }); }
-async function start() { const veil = document.createElement('div'); veil.style.cssText = 'position:fixed;inset:0;z-index:99999;touch-action:none'; const box = document.createElement('div');
-  box.style.cssText = 'position:absolute;left:8px;right:8px;bottom:8px;padding:10px 12px;background:rgba(10,10,12,.96);color:#eee;font:14px ui-monospace,Menlo,monospace;border:1px solid #444;border-radius:10px;max-height:96%;overflow:auto'; veil.append(box); document.body.append(veil);
-  for (const e of ['pointerdown', 'touchstart', 'wheel']) veil.addEventListener(e, v => { if (!v.target.closest('button')) { v.preventDefault(); v.stopPropagation(); } }, { passive: false });
-  box.textContent = 'starting';
-  try { const R = await run(t => { box.textContent = t + ' · leave the phone alone'; }); window.__result = R; report(box, R); } catch (e) { box.textContent = 'stopped: ' + e.message; window.__result = { error: e.message }; } }
-window.__phoneRun = o => run(() => {}, o);
-const b = document.createElement('button'); b.textContent = 'speed test'; b.style.cssText = 'position:fixed;right:8px;top:46%;z-index:99998;font:600 13px ui-monospace,Menlo,monospace;padding:9px 12px;background:#ff7a1a;color:#111;border:0;border-radius:8px'; b.onclick = start; document.body.append(b);
+async function time(tk, left) { const T = CASES.map(() => ({ gap: [], code: [] })), order = [...CASES.keys(), ...[...CASES.keys()].reverse()];
+  for (let n = 0; n < order.length; n++) { const [m, h, way] = CASES[order[n]], t = T[order[n]], w = F[m].contentWindow, S = w.__speed, c = w.__phone.cam, o = F[m].home; show(m); S.hour(HOURS[h]); left(n, order.length); let last = 0, i = 0;
+    for (const t0 = performance.now(); ;) { const past = performance.now() - t0; if (past > WARM + TIMED) break; i++; c.user = 1; c.ts = c.s = o.s; c.ux = c.x = o.x + (way === 'moving' ? 20 * Math.sin(past / 780) : 0); c.uy = c.y = o.y + (way === 'moving' ? 150 * Math.sin(past / 1000) : 0);
+      const now = await S.frame(), took = S.took(); whole(); if (last && past > WARM) { t.gap.push(now - last); t.code.push(took); } last = now; } }
+  return CASES.map((k, i) => ({ min: k[0], hour: k[1], way: k[2], late: T[i].gap.filter(g => g > tk * 1.5).length, all: T[i].gap.length, gap: mean(T[i].gap), code: mean(T[i].code) })); }
+
+const words = (late, all, gap) => { const s = all ? late / all : 1; return s < .02 ? 'smooth' : s > .4 ? 'only ' + Math.round(1000 / gap) + ' pictures a second' : '1 frame in ' + Math.round(1 / s) + ' came late'; };
+function result(R, tk) { const sum = h => { const L = R.filter(r => r.hour === h); const n = L.reduce((a, r) => a + r.all, 0); return [L.reduce((a, r) => a + r.late, 0), n, L.reduce((a, r) => a + r.gap * r.all, 0) / n]; }, slow = R.filter(r => r.late / r.all >= .02).sort((a, b) => b.gap - a.gap), worst = slow[0], calm = !worst;
+  const lines = ['Day: ' + words(...sum('day')), 'Night: ' + words(...sum('night')), calm ? 'Nothing was slow, not even a big lab at night' : 'Slowest: minute ' + worst.min + ', ' + worst.hour + ', ' + worst.way + ': ' + words(worst.late, worst.all, worst.gap)];
+  const text = innerWidth + 'x' + innerHeight + '@' + +devicePixelRatio.toFixed(2) + ' ' + Math.round(1000 / tk) + 'Hz' + (framed ? ' framed' : '') + ' | ' + R.map(r => r.min + r.hour[0] + r.way[0] + ' ' + r.late + '/' + r.all + ' ' + r.gap.toFixed(1) + ' ' + r.code.toFixed(1)).join(' | ');
+  say(lines.map(l => '<div class="line">' + l + '</div>').join('') + '<p style="margin-top:14px">All the figures, to copy and send:</p><textarea id="copy" readonly></textarea><button id="cp">Copy</button><button id="go" class="quiet">Again</button>');
+  const c = document.getElementById('copy'), b = document.getElementById('cp'); c.value = text; b.onclick = async () => { let ok = false; try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { c.focus(); c.select(); c.setSelectionRange(0, text.length); try { ok = document.execCommand('copy'); } catch (e2) {} } b.textContent = ok ? 'Copied' : 'Press and hold the figures to copy'; };
+  document.getElementById('go').onclick = start; window.__result = { lines, text, tick: tk, cases: R }; }
+
+const HELD = hz => framed ? ['Open this in your browser', 'Here the page is ' + (hz ? 'held to ' + hz + ' pictures a second' : 'not being drawn') + ', so the numbers would be wrong. Open the file in Safari or Chrome and tap Start there.']
+  : ['Your phone is holding back', (hz ? 'It shows only ' + hz + ' pictures a second' : 'The page is not being drawn') + ', so the numbers would be wrong. Is the battery saver on? Switch it off and tap Start again.'];
+const WHY = { sealed: ['Open this in your browser', 'Here the page is shown in a sealed frame, where it cannot time anything. Open the file in Safari or Chrome and tap Start there.'], away: ['It was interrupted', 'The page went out of sight, so the timing stopped. Tap Start and leave it open for a minute.'], storage: ['It stopped, to be safe', 'This browser would not let the test keep away from your saved game. Nothing was touched. Please try another browser.'], start: ['The game did not start', 'It took too long to open. Please close other pages and tap Start again.'] };
+const ask = (h, p, b = 'Start') => { say('<h1>' + h + '</h1><p>' + p + '</p><button id="go">' + b + '</button>'); document.getElementById('go').onclick = start; };
+async function start() { gone = false; for (const m in F) { F[m].remove(); delete F[m]; } window.__result = null; const t0 = performance.now(); let lock = null; try { lock = await navigator.wakeLock.request('screen'); } catch (e) {} // the screen stays on where the browser allows it
+  const total = 1400 + MINS.length * 3000 + CASES.length * 2 * (WARM + TIMED); let done = 0, base = 0;
+  say('<div><b id="s"></b><br><span style="color:#c4c1ba">Leave the phone alone.</span></div><div id="bar"><i></i></div>', 'run'); const left = ms => { const s = document.getElementById('s'), secs = Math.max(5, Math.ceil((total - ms) / 5000) * 5); if (s) { s.textContent = 'About ' + secs + ' seconds left'; box.querySelector('#bar i').style.width = Math.min(100, ms / total * 100) + '%'; } };
+  try { left(0); const tk = await bare(); whole(); const hz = tk ? Math.round(1000 / tk) : 0; if (hz < 48) { window.__held = hz; ask(...HELD(hz)); return; }
+    for (const m of MINS) { left(done = 1400 + MINS.indexOf(m) * 3000); show(''); await load(m); }
+    base = 1400 + MINS.length * 3000; const R = await time(tk, (n, of) => left(base + n * (WARM + TIMED))); for (const m in F) { F[m].remove(); delete F[m]; } window.__took = performance.now() - t0; result(R, tk);
+  } catch (e) { for (const m in F) { F[m].remove(); delete F[m]; } window.__stopped = e.message; ask(...(WHY[e.message] || ['It stopped', 'Something went wrong: ' + String(e.message).replace(/</g, '&lt;') + '. Please tap Start again.'])); }
+  finally { try { if (lock) await lock.release(); } catch (e) {} } }
+ask('How fast is the night?', 'This plays the river by day and by night and counts the pictures that come late. It takes about a minute, and you do nothing.<br><br>Nothing is sent, and your own game is not touched.');
 })();
 </script></body></html>
 """
 
 
-def make(out, mins):
+def make(out):
     page = open(os.path.join(HERE, 'dist', 'index.html'), encoding='utf-8').read()
-    save = json.loads(subprocess.run(['node', 'src/sim/state.ts', str(mins), '--seed', '1'], cwd=HERE, capture_output=True, text=True, check=True).stdout)
-    if isinstance(save.get('ui'), dict): save['ui']['open'] = False  # the bench closed: the map is what is timed
-    html = OUTER.replace('SAVEJSON', json.dumps(json.dumps(save)).replace('</', '<\\/'), 1).replace('INNERJSON', json.dumps(INNER).replace('</', '<\\/'), 1)
-    for f in glob.glob(os.path.join(HERE, 'dist', '*.webp')): shutil.copy(f, os.path.dirname(os.path.abspath(out)))  # the pictures that come after the page lie beside it
+    for f in glob.glob(os.path.join(HERE, 'dist', '*.webp')):  # the pictures that come after the page go into it, so that one file is all there is
+        n = os.path.basename(f); assert n in page, f'{n} is not named by the page'; page = page.replace(n, 'data:image/webp;base64,' + base64.b64encode(open(f, 'rb').read()).decode())
+    saves = {}
+    for m in MINS:
+        s = json.loads(subprocess.run(['node', 'src/sim/state.ts', str(m), '--seed', '1'], cwd=HERE, capture_output=True, text=True, check=True).stdout)
+        if isinstance(s.get('ui'), dict): s['ui']['open'] = False  # the bench closed: the map is what is timed
+        saves[str(m)] = json.dumps(s)
+    html = OUTER.replace('SAVEJSON', json.dumps(saves).replace('</', '<\\/'), 1).replace('INNERJSON', json.dumps(INNER).replace('</', '<\\/'), 1)
     i = html.index('GAME</script>'); open(out, 'w', encoding='utf-8').write(html[:i] + page.replace('</script', '<\\/script') + html[i + 4:])
 
 
-async def run(out, shot):
+SLOW = "(()=>{const f=requestAnimationFrame.bind(window);window.requestAnimationFrame=g=>f(()=>f(g))})()"  # a page held to every other tick
+HIDE = "()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));delete document.hidden}"
+
+
+async def play(out, shots):
+    """The page as the owner opens it: the button, the whole run and the result; with `shots`, every other state too, at both widths. Nothing may run off the side or need a scroll sideways, and every button is a finger high."""
     sys.path[:0] = [os.path.join(HERE, 'tools'), os.path.join(HERE, 'tests')]; import golden
     from playwright.async_api import async_playwright
+    bad = []
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=['--no-sandbox', '--allow-file-access-from-files'], **({'executable_path': golden.CHROME} if os.path.exists(golden.CHROME) else {}))
-        ctx = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
-        p = await ctx.new_page(); er = []; p.on('pageerror', lambda e: er.append(str(e)[:300])); await p.goto('file://' + os.path.abspath(out)); await p.wait_for_timeout(2500)
-        if shot:  # as the owner will: the button, the whole run, and a picture of what it shows
-            await p.screenshot(path=shot.replace('.png', '-open.png')); await p.get_by_text('speed test').tap(); await p.wait_for_function('() => window.__result', timeout=300000); await p.wait_for_timeout(300); await p.screenshot(path=shot); r = await p.evaluate('() => __result')
-        else: r = await p.evaluate("() => __phoneRun({ frames: 40, once: true })")
-        cdp = await ctx.new_cdp_session(p); kept = (await cdp.send('DOMStorage.getDOMStorageItems', {'storageId': {'securityOrigin': 'file://', 'isLocalStorage': True}}))['entries']
+        wrap = os.path.join(os.path.dirname(os.path.abspath(out)), 'framed.html')  # a page that shows this one in a frame, as an app may
+        # (a sealed frame is a page of its own to the browser, and at 2 dots a px this one lays it out at half its size: a fault of the emulation, so that state is looked at at 1)
+        async def page(size, init=None, framed=''):
+            ctx = await b.new_context(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=1 if framed == 'allow-scripts' else 2, has_touch=True, is_mobile=True); p = await ctx.new_page(); er = []; p.on('pageerror', lambda e: er.append(str(e)[:300]))
+            if init: await ctx.add_init_script(init)
+            if framed:
+                open(wrap, 'w').write(f'<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0"><iframe sandbox="{framed}" style="display:block;border:0;width:100vw;height:100vh" src="{os.path.basename(out)}"></iframe>')
+                await p.goto('file://' + wrap); f = p.frames[1]; await f.wait_for_selector('#go'); os.remove(wrap)
+            else: await p.goto('file://' + os.path.abspath(out)); f = p.main_frame
+            return ctx, p, f, er
+        async def look(p, f, name, size):
+            q = await f.evaluate("()=>[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('button')].map(b=>b.getBoundingClientRect()).filter(r=>r.height<44||r.left<0||r.right>innerWidth||r.bottom>innerHeight).length,document.getElementById('box').scrollHeight-document.getElementById('box').clientHeight]")
+            if any(v > 1 for v in (q[0], q[2])) or q[1]: bad.append(f'{name} at {size}: runs over by {q}')
+            if shots: await p.screenshot(path=os.path.join(shots, f'{name}-{size[0]}.png'))
+        for size in ((390, 844), (360, 640)) if shots else ((390, 844),):
+            ctx, p, f, er = await page(size); await look(p, f, '1-open', size); await f.locator('#go').tap(); await p.wait_for_timeout(20000); await look(p, f, '2-running', size); await f.wait_for_function('() => window.__result || window.__stopped', timeout=300000)
+            r = await f.evaluate('() => ({ ...(window.__result || {}), took: window.__took, stopped: window.__stopped, held: window.__held })'); await look(p, f, '3-result', size)
+            cdp = await ctx.new_cdp_session(p); kept = (await cdp.send('DOMStorage.getDOMStorageItems', {'storageId': {'securityOrigin': 'file://', 'isLocalStorage': True}}))['entries']
+            print(size, 'errors', er[:3], '· left in the browser\'s own storage:', kept, '· seconds:', round((r.get('took') or 0) / 1000)); print('  ', '\n   '.join(r.get('lines') or [f"stopped: {r['stopped']}"])); print('  ', r.get('text')); bad += er + (['something was written to the browser\'s storage'] if kept else []) + ([] if r.get('lines') else ['no result'])
+            await f.locator('#cp').tap() if r.get('lines') else None; await p.wait_for_timeout(300); await look(p, f, '4-copied', size); await ctx.close()
+            if not shots: continue
+            for name, init, framed in (('5-framed-held', SLOW, 'allow-scripts allow-same-origin'), ('6-phone-held', SLOW, ''), ('8-framed-sealed', None, 'allow-scripts')):
+                ctx, p, f, er = await page(size, init, framed); await f.locator('#go').tap(); await f.wait_for_function('() => window.__held !== undefined || window.__stopped', timeout=40000); await p.wait_for_timeout(200); await look(p, f, name, size)
+                if (await f.evaluate('() => window.__held') == 30) != (init == SLOW): bad.append(f'{name}: it did not see that the page is held to 30')
+                await ctx.close()
+            ctx, p, f, er = await page(size); await f.locator('#go').tap(); await p.wait_for_timeout(9000); await f.evaluate(HIDE); await f.wait_for_function('() => window.__stopped', timeout=30000); await p.wait_for_timeout(200); await look(p, f, '7-interrupted', size); await ctx.close()
         await b.close()
-    print('errors', er[:3], '· left in the browser\'s own storage:', kept)
-    if 'error' in r: print('stopped:', r['error']); return
-    print(f"a tick every {r['tick']:.1f} ms")
-    for l, x in r['looks'].items():
-        print(f"{l:5} late {x['late']} of {x['frames']}")
-        for k, w in x['by'].items(): print(f"   {k:10} late {w['late']:3} of {w['frames']}  work {w['code']:5.1f} ms  slowest 5% {w['code95']:5.1f}  frame to frame {w['gap']:5.1f}")
+    print('\n'.join(bad) if bad else 'the page: ok'); return not bad
 
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--mins', default='240'); a.add_argument('--run', action='store_true'); a.add_argument('--shot', help='with --run: tap the button and save a picture of the result'); o = a.parse_args()
-    make(o.out, o.mins); print(o.out, os.path.getsize(o.out) // 1024, 'KB')
-    if o.run: asyncio.run(run(o.out, o.shot))
+    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('--run', action='store_true'); a.add_argument('--shots', metavar='DIR'); o = a.parse_args()
+    make(o.out); print(o.out, os.path.getsize(o.out) // 1024, 'KB')
+    if o.shots: os.makedirs(o.shots, exist_ok=True)
+    if (o.run or o.shots) and not asyncio.run(play(o.out, o.shots)): sys.exit(1)

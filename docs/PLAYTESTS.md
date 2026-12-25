@@ -1630,6 +1630,7 @@ The river's home by day, the same page again, and at one in the morning; median 
 - **The river did not bring it.** Today's map at minute 12 is 77% / 74% dearer at night too (not settled). Night against night, the river is cheaper at 240 (-14% / -9% at rest, -15% / -12% panning, settled); at 60 it read -7% / -2% and at 12 +6% / +12%, neither settled, so minute 12 is open.
 - **Where it goes** (parts switched off one at a time): laying the dark over the whole screen takes 2.1 to 2.6 ms of the 2.7 to 2.8, the lamps' light about 1.2. Without either, night is cheaper than day.
 - Both lay one picture over another with a blend a graphics chip does by itself, so a phone may hardly notice, or may. **Not known: a real phone.** That comes before any work on it.
+- `python3 tools/phone_test.py out.html` makes one page for that, everything in one file: a Start button, a minute of the river at 12 and 240 minutes by day and by night, still and moving, each twice in opposite orders, then three plain lines and one line of figures to copy. Where it is held back or shown in a frame it can't time, it says so and gives no number. Played here at the screen's own 60 a second it found nothing late to speak of, night included (at most 12 of 274 frames in a case, and under 2 in a hundred over a whole night): the cost above fits inside a frame on this machine. Slowed four times over, minute 12 fell from 28 pictures a second by day to 21 at night, lying still.
 
 ### Do the rooms spare taps? (24 Dec 2026)
 
