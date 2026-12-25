@@ -56,9 +56,9 @@ export function through(to: number): P[] { const n = MAZE.n, from = MAZE.door * 
 /** A thing robots build: its foot, the box its outline takes and a tap reads, the way there from the block's east door, where they work, and whoever uses it once it is finished. */
 interface Site { at: P; box: Box; road: () => P[]; work: P[]; seats: { at: P; way: () => P[] }[]; meet: string }
 /** On the river: round the games room's west side to the bank. */
-const BY_JETTY: P[] = [NODES.garden || [0, 0], [-.6, 24.6], [-.75, 19.4], [-.2, 18.4], [.75, 18.35]];
+const BY_JETTY: P[] = [NODES.garden || [0, 0], [.3, 25.12], [-.65, 24.5], [-.75, 19.4], [-.2, 18.4], [.75, 18.35]];
 const POND = PLACES.find(p => p.id === 'pond') || { x: 0, y: 0 }, HEDGE_DOOR: P = [MAZE.x + MAZE.n + .55, MAZE.y + MAZE.door + .6], GH = RIVER ? { x: 26.05, y: 15.7, w: 4.9 } : RESERVED.glasshouse!, M = NODES;
-export const JETTY = { x: RIVER ? 1.6 : POND.x + 1.1, y: RIVER ? 17.85 : POND.y + 1.62, k: .84, step: .62 * .84, w: .84 }, CANOPY = RIVER ? { x: 21.7, y: 5.5, k: .7 } : { x: 14.25, y: 23.05, k: .7 }, GLASS = { x: GH.x + GH.w / 2, y: GH.y + 2.5 }, TOWER = RIVER ? { x: 23.7, y: 6.6, top: 6.15 } : { x: -3.05, y: 29.35, top: 6.15 };
+export const JETTY = { x: RIVER ? 1.6 : POND.x + 1.1, y: RIVER ? 17.85 : POND.y + 1.62, k: .84, step: .62 * .84, w: .84 }, CANOPY = RIVER ? { x: 21, y: 4.85, k: .7 } : { x: 14.25, y: 23.05, k: .7 }, GLASS = { x: GH.x + GH.w / 2, y: GH.y + 2.5 }, TOWER = RIVER ? { x: 23.7, y: 6.6, top: 6.15 } : { x: -3.05, y: 29.35, top: 6.15 };
 const lawnTo = (...p: P[]) => () => [...via('be', 'bend', 'east').slice(1), [19.4, 24.55] as P, ...p];
 export const SITES: Partial<Record<OrderId, Site>> = {
   jetty: { at: [JETTY.x, JETTY.y], box: { x: JETTY.x - .6, y: JETTY.y - 1.75, w: 1.2, h: 1.85 }, road: RIVER ? () => [...via('yard', 'garden').slice(1, -1), ...BY_JETTY.slice(1)] : lawnTo([18.9, 23.7]), work: RIVER ? [[-.2, 18.45], [.9, 18.3]] : [[19.55, 23.35], [18.35, 23.05]], meet: RIVER ? 'garden' : 'lawn',

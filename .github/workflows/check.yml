@@ -3,7 +3,7 @@
 # each job has a time budget a little over its usual time, so a slow creep fails instead of going unnoticed.
 #   browser: strict type check, rules, build, then test.py without the sims and goldens, as seven jobs since 24 Dec 2026
 #            (ui-1 and then the river ran out of their 10 minutes): smoke (icons, the phone-size smoke tests, save codes, banked time,
-#            offline, the playtest helpers), river-1 and river-2 (tests/river_check.py) and ui-1 to ui-4
+#            offline, the playtest helpers), river-1 to river-3 (tests/river_check.py), map-1 to map-3 (the screen's checks again, on the river) and ui-1 to ui-4
 #            (tests/ui_check.py), the checks of each file dealt out in turn. Together they are the whole of --no-golden.
 #   node:    the rules check and tests/*.test.ts, on their own since 22 Dec 2026 (tests/faults.test.ts deals half a
 #            million bench cards to prove every cheat shows a fault).
@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false  # each part reports, whatever the others find
       matrix:
-        part: [smoke, river-1, river-2, ui-1, ui-2, ui-3, ui-4]
+        part: [smoke, river-1, river-2, river-3, map-1, map-2, map-3, ui-1, ui-2, ui-3, ui-4]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

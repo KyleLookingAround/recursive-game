@@ -34,6 +34,9 @@ import { docked } from './dock.ts';
 import '../river/ground.ts'; // after it: the river's ground (?river), painted with the look's own pictures
 import '../river/boat.ts'; // the boat and its jetty
 import '../river/moving.ts'; // the train
+import '../river/gallery.ts'; // Drawing's finished pictures, by the second green
+import '../river/dish.ts'; // the crawlers' dishes, by the archive
+import '../river/pump.ts'; // the pump a heatwave brings
 import '../river/green2stand.ts'; // what stands on the second green
 export let last=performance.now(),uiA=1,saveA=0,syncA=0;
 /* ============ banked time (decision 8): time away fills ui.bank; fast-forward spends it ============ */
@@ -73,9 +76,9 @@ BEFORE.save=slept; // whatever saves first after a sleep (a tap, a page closed a
  *  does (playing(): a round nobody has touched for a minute is not), and no more cards are dealt meanwhile (eventSoon()). Nor is a robot being woken interrupted (wakeBusy()). What waits is saved. */
 let lit=-1; /* seconds until the river's Machine is alight and has its say, once it has begun; -1: it hasn't */
 function showNext(dt: number){if(!ui.next?.length){lit=-1;return;}if(playing()||wakeBusy())return;const k=ui.next[0]!,over=$('modal').classList.contains('show');if(over&&sheet===null)return; // over a sheet of the player's own, as ever; after another of these
-  if(k==='machine'&&RIVER){if(lit<0){closeSheet();lookRoom('hall',WORDS_AT+1);gradWait(WORDS_AT+1);lit=WORDS_AT;newRound();return;}if((lit-=dt)>0)return;lit=-1;} // on the river the view goes to it, as to a room just built, and it is seen to light first, with two seconds of nothing but the light. It leaves the queue only as its words open, so a page closed in those seconds lights it again and says them
+  if(k==='machine'&&RIVER){if(lit<0){closeSheet();lookRoom('hall',WORDS_AT+1);gradWait(WORDS_AT+1);lit=WORDS_AT;return;}if((lit-=dt)>0)return;lit=-1;} // on the river the view goes to it, as to a room just built, and it is seen to light first, with two seconds of nothing but the light. It leaves the queue only as its words open, so a page closed in those seconds lights it again and says them
   ui.next.shift();
-  if(k==='machine'){modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');if(!RIVER)newRound();}
+  if(k==='machine'){modal('the machine','It does everything',['The training rooms are one mind now. It does every task, improves every room, and improves itself.','It also judges itself. What keeps it honest is whoever still checks: your graders, and you on the bench.'],'Continue');newRound();}
   else{const I=ERAINFO[+k.slice(3)];if(I)modal(I[0],I[1],[I[2]],'Continue');}}
 /** One frame. dt is clamped to [0, 0.25] s: the first rAF timestamp can be earlier than `last` (set at module load), and a negative dt made the tower screen read bl[-1] (Round 5). */
 export function frame(now: number){slept();const dt=Math.max(0,Math.min(.25,(now-last)/1000));last=now;

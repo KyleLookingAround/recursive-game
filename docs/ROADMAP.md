@@ -59,12 +59,7 @@ If the weekly usage limit nears (it resets on Sat 26 Dec, 14:00 UTC), finish the
 
 Nothing here is done. Measured on a scratch copy of `37f4cb3` with the river always on, with today's checks and pictures run against it. Everything up to 5 is in the release that switches it on; the rest comes after.
 
-**Before the yes** (what the river still lacks; each is small, and none needs the switch):
-
-1. *It speaks of things that aren't there.* The heatwave's "The tanker is here" has no tanker on the river, and nothing shimmers in the heat. Draw them, or say it another way.
-2. *Things of today's map that never came over:* the inspector's car and its two auditors at an audit, the crawlers' dish turning, Drawing's finished pictures on their stand, the data halls. Ask the founder of each: bring it, or let it go.
-3. *Three findings to look into:* Arithmetic's longest sums are cut by their wall screen at 90 minutes; "lv2" touches "HACK" at 6; and `round 1st` found the bench closed with cards to call when the Machine's words waited. The last may be only how the check plays.
-4. *Robots stand at or on desks* in five rooms, and a rack in GPU kernels does, by the check's measure (`desks` in `tests/ui_check.py` names them). Look at pictures: move them, or give the check the river's own measure.
+**Before the yes: done, 25 Dec.** What the river lacked is there or was let go by the founder (`docs/design/RIVER.md`, "What came over last"): the pump, the data halls, Drawing's pictures, the dishes and the inspectors came over; the inspector's car and the heat's shimmer went. The faults the run found are mended: the Machine's words waited behind a new round, Arithmetic's long sums were cut, robots stood hidden behind desks, and four of the eleven lines a passing room says weren't true.
 
 **The release, in order:**
 
@@ -72,12 +67,9 @@ Nothing here is done. Measured on a scratch copy of `37f4cb3` with the river alw
 2. **The offline copy.** `vite.config.ts` leaves the river's sheet (79 KB) out of the service worker's list, "until the river is the game": take that filter out. Without it the river has no pictures offline (`offline` fails at once).
 3. **Old saves: nothing to change, no new version.** A save holds no place and no view. All six v19 fixtures (12 minutes to 600, one ended, one with banked time) open on the river at its home with their rooms. The six older ones start a fresh game, as they do today.
 4. **Pictures.** All 14 golden screens change (14 to 72% of the picture) and are taken again after a look at each. `east`, `shed-empty`, `shed-work` and `order-half` aim the camera at places of today's map and need the river's.
-5. **Checks.** Of the screen's 85 checks 59 pass untouched and 26 fail. By their messages:
-   - *The place is another* (camera, frontier, zoom far, campus, campus view, keeps to ways, no-train, grounds, standing picture, workshop, trains, bus, inspector, weather, crawler, grad map, grad badge): `tests/river_check.py` already watches home, the ways, the train, the bus, the shed and the badge. Each of these is given the river's places, or runs with `?today` until today's map goes. None is dropped without its question being asked on the river.
-   - *The "next:" line is now the orange tag* (next step, next taps): the river's `dock` and `tag's words` ask the same of the tag. "Following the line alone, a room improves itself" must be asked again there, on three seeds.
-   - *To look at first:* desks, small text, fresh, the saves at 6, 12 and 90, round 1st (see above).
-   - 16 of the Node test files fail only because my scratch switch asked for the page's address where there is none; the real switch keeps its guard. `switched off` in the river's checks turns round and watches `?today`.
-   - `late pics` counts the river's sheet as a fault: it becomes the one that is wanted first.
+5. **Checks.** The screen's checks already run on both maps (`test.py --part map`, jobs `map-1` to `map-3`): each asks `river()` for the river's places. Three lists in `tests/ui_check.py` say which don't: `SAME` (they know nothing of the map), `OWN` (`tests/river_check.py` asks the same) and `NOT_YET`. When the river is the game, `on_river` becomes the only run. `switched off` in the river's checks turns round and watches `?today`. `late pics` counts the river's sheet as a fault: it becomes the one that is wanted first.
+   - What has no meaning there, said and not bent: the river has no flat look, draws no power, water or fibre line and has no south grounds, so *grounds* and *keeps to ways* ask nothing of those; the Machine's hall stands on the only way over, so papers and people pass through it, but nobody through its core; and once it stands no papers wait at the grading office, so *no-train* looks at that queue at 90, 190 and 200 minutes and only at the carts at 240. In return rooms are asked by their true outline, not a box.
+   - *Found on today's map, not mended:* `keeps_to_ways` says nothing that stands still stands on a room's name, but it was never handed the names. Handed them, it fails at 90, 200 and 240 minutes: the paper carts that wait at the grading office stand on the names of your office and Mazes.
 6. **Words.** `docs/ART.md` (floors, as RIVER.md part 5 says), `docs/DESIGN.md`'s code map, the picture and the text in `README.md` if they show the old map. `src/river/words.ts` keeps translating the old lines; the lines themselves are rewritten when today's map goes.
 7. **Pacing.** The rules don't know the map, so `docs/BALANCE.md` stands. Run `test.py --sims` once to have it said.
 

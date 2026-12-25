@@ -1602,6 +1602,17 @@ With all sixteen rooms and the stools in, inside against the home view by day (m
 
 Once more at minute 12 with the prices finding open floor, grading from inside against the same view, both settled: 2.1 / 3.1 against 1.9 / 2.8, 10.5% and 10.7%, 0.2 ms and just over the bar; at 60 it was no dearer. Against the same view with today's sheet open, which is what it takes the place of, 2.2 against 2.1 (median; the slowest 5% did not settle). A profile puts working out and placing what is for sale at about 2% of the frame; most of the rest is the view.
 
+**Under the bar (24 Dec 2026, later).** The room from inside against the page without `&panels` at the same view, median / slowest 5% in ms, settled readings:
+
+| | The view | Inside | |
+|---|---|---|---|
+| grading, 12 min | 2.2 / 3.6 | 2.1 / 3.4 | -5% / -6% |
+| Mazes, 12 min | 2.8 / 4.7 | 2.5 / 4.2 | -11% / -11% |
+| grading, 60 min | 3.3 / 4.9 | 2.8 / 4.6 | not settled: -15% / -6% |
+| grading, 240 min | 4.4 / 7.1 | 3.9 / 6.2 | -11% / -13% |
+
+Three things cost it. The dock asked the window its width each time it was written, four times a second, and the browser laid the whole page out on the spot to answer: that was the slowest 5%. The map was painted under the dock too, where nobody sees it. And the blueprint lay between pixels, so it was worked out anew at every frame. Not measured: a phone, night.
+
 ### Do the rooms spare taps? (24 Dec 2026)
 
 `tools/playtest/taps.py`: ten minutes from minute 25, the same shopping list bought by today's sheets and by going into the rooms. Buys are real presses; the way between them is counted. The bench is left alone.
@@ -1645,6 +1656,13 @@ Once more at minute 12 with the prices finding open floor, grading from inside a
 - **The count, same script:** 44 badge taps in the hour (53 before, 67 at first); 390 and 430 wide 7 (10 before). 18 of the 44 still lead to AI agents (28 before).
 - **The guard:** `badges` in `tests/river_check.py` plays the first half hour at 360 by 640 with the bench left open, taps every badge, and fails if one ends with no price, dock or sheet, or with its place out of view.
 - **And every plot** (`plots`): at about the minute it opens, among the neighbours it has then, payable and too dear. It found one more without a price on the small phone, Code repair while it is too dear, behind the orange tag of GPU kernels next door. The last resort now tries above, below and beside the plot as well. `narrow` taps the first badge, the tag and the dock's button from a new game with the bench open, and the money is spent.
+
+### Following the orange tag alone (25 Dec 2026, by script)
+
+`next_step` in `tests/ui_check.py` on the river: a player who presses only the tag, a plot's price, the badge and a trouble's slip. On three seeds the first room improves itself after 52 to 54 minutes; on today's map, following the "next:" line, after 54 to 55.
+
+- **It said 70 to 120 at first, and the game was not to blame.** The rows the line may name are looked over five times a second, on the screen's clock. The script let ten lab seconds pass and drew four frames, so the lab saw its rows late and saved up instead of buying. A script that skips time has to draw a quarter of a second after it.
+- The quiet badge for a lone agent costs nothing: with and without it the times were the same.
 
 ### Mazes judged on the card and on the room's table (24 Dec 2026)
 

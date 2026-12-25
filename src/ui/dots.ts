@@ -62,7 +62,7 @@ const SLIDE = 8;
 const SPARE = 4;
 /** Under test, the dots drawn last, in the lab's px. */
 const T = window as unknown as Record<string, unknown>, drawn: { id: string; cut: number; x: number; y: number; r: number; ring: number; bright: boolean }[] | null = T.__test ? [] : null;
-if (drawn) T.__dots = () => ({ on: [...on].filter(([, v]) => v).map(([id]) => id), drawn: drawn.slice() });
+if (drawn) T.__dots = () => ({ on: [...on].filter(([, v]) => v).map(([id]) => id), full: [...on].filter(([, v]) => v === 'matters').map(([id]) => id), quiet: [...SLIPPED], drawn: drawn.slice() });
 const RING = alpha('void', 1);
 /** On the river: the rooms with a slip, which shows alone (src/river/boards.ts). */
 export const SLIPPED = new Set<string>();

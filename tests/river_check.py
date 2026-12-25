@@ -11,7 +11,7 @@ Usage:  python3 tests/river_check.py    alone, on the page in dist/
 
 Covers: src/river/**, and what src/ui/ does when the switch is on
 """
-import asyncio, io, json, math, os, sys
+import asyncio, io, json, math, os, sys, time
 
 from PIL import Image
 
@@ -533,6 +533,97 @@ async def badges(browser, saves):
     return errors + ['river, a small phone: the badge ' + x for x in q['bad']]
 
 
+async def pump(browser, saves):
+    """The heatwave: its card and its line speak of a pump, never of a lorry nobody sees; paid for, the pump stands on the bank behind the cooling plant, off the plant and the paths, with water moving in its hose, and the view goes to it for a few seconds and home again; when the time is up it goes; a save loaded with one shows it at once."""
+    out = []; ctx, p, errors = await open_page(browser, saves[60], '?river'); step = lambda n: p.evaluate(f"()=>__step({n},1000/60)")
+    if (await p.evaluate("()=>__pump().up")): out.append('river, the pump: it stands there before it is paid for')
+    card = await p.evaluate("()=>{closeSheet();__g().s.c=__g().s.c.mul(1e6);__event('heatwave',true);__step(20,1000/60);return document.getElementById('evc').textContent}"); await p.evaluate("()=>document.querySelector('#evc .go').click()"); await step(150)
+    said = await p.evaluate("()=>document.getElementById('toast').textContent"); there = await p.evaluate("()=>({...__pump(),t:__g().s.tanker,c:__lay.cooling})")
+    if 'tanker' in (card + said).lower() or 'pump' not in card or 'pump' not in said: out.append(f'river, the pump: the card says {card!r} and then {said!r}')
+    if there['up'] < 1 or not there['t'] > 0 or not there['y'] < there['c']['y']: out.append(f'river, the pump: paid for, it is not there: {there}')
+    at = await p.evaluate("()=>{const q=__pump(),c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [((q.x-.8)*22-c.x)*c.s+L.left,((q.y-1.7)*22-c.y)*c.s+L.top,2.2*22*c.s,1.6*22*c.s]}")
+    if at[0] < 0 or at[0] + at[2] > 390 or at[1] + at[3] > 844: out.append(f'river, the pump: the view does not go to it, it is at {at}')
+    else:
+        shot = lambda: p.screenshot(clip={'x': at[0], 'y': at[1], 'width': at[2], 'height': at[3]}); a = await shot(); await step(14); b = await shot()
+        if a == b: out.append('river, the pump: nothing moves in its hose')
+    if (await p.evaluate("()=>{for(let i=0;i<12&&__look();i++)__step(90,1000/60);return __look()}")): out.append('river, the pump: the view does not go home from it')
+    await p.evaluate("()=>{__g().s.tanker=.1;__step(90,1000/60)}")
+    if await p.evaluate("()=>__pump().up"): out.append('river, the pump: it stands there after its time')
+    await ctx.close(); out += errors; ctx, p, errors = await open_page(browser, json.dumps({**json.loads(saves[60]), 's': {**json.loads(saves[60])['s'], 'tanker': 300}}), '?river')
+    if (await p.evaluate("()=>__pump().up")) < 1: out.append('river, the pump: a save loaded with one does not show it')
+    await ctx.close(); return out + errors
+
+
+# What a room says when it passes, as it is said on the river, and what of it can be seen there (the founder's sweep, 24 Dec 2026). A line that changes fails here until somebody has looked at the map again.
+PASS_LINES = {
+    'maze': ('Mazes grades beside you now.', 'the bench'), 'sort': ('Sorting passed: it loads every cart that leaves the archive.', 'the carts'),
+    'arith': ('Arithmetic passed: it checks the proofs now. Its light is on in the grading office.', 'a lamp'), 'tower': ('Block towers passed: it plans every build now, and each costs a quarter less.', ''),
+    'circuit': ('Circuits passed: every rack gets chips it designed. Compute doubles.', ''), 'fold': ('Protein folding passed: its sensors check every room. Its light is on in the grading office.', 'a lamp'),
+    'draw': ('Drawing passed: its finished pictures stand along the green, and every room needs less real data.', 'the pictures'), 'kernel': ('GPU kernels passed: every rack runs the kernels it wrote.', 'the glow'),
+    'code': ('Code repair passed: its tests run on every room. Its light is on in the grading office.', 'a lamp'), 'arc': ('Abstraction passed: it sets every room new puzzles.', ''),
+    'games': ('Games passed: every new model in every room has to beat its old copy.', '')}
+
+
+async def passes(browser, saves):
+    """What the rooms promise when they pass is there on the river: carts leave the archive, three lamps are lit in the grading office with nothing over them, Drawing's pictures stand on the grass clear of every way and room, one more for each level, and every rack in the server room glows where it stands."""
+    out = []; ctx, p, errors = await open_page(browser, saves[240], '?river'); told = await p.evaluate("()=>__passLines()")
+    for q in told:
+        if PASS_LINES.get(q[0], ('',))[0] != q[1]: out.append(f'river, a room that passed: {q[0]} says {q[1]!r}: is what it speaks of on the map? Then say so in PASS_LINES')
+    if len(told) != len(PASS_LINES): out.append(f'river, a room that passed: {len(told)} lines, and {len(PASS_LINES)} looked at')
+    for n in (0, 1):
+        await p.evaluate("(n)=>{const s=__g().s;closeSheet();for(let k=0;k<s.st.length;k++){s.st[k].built=1;s.grad[k]=n}for(let i=0;i<40;i++)__step(60,1000/20);const c=__g().cam,r=__lay.grading;c.user=1;c.ts=c.s=2;c.ux=c.x=(r.x+r.w/2)*22-97;c.uy=c.y=r.y*22-100;__step(60,1000/60)}", n)
+        if n:  # the shows come one after another
+            await p.evaluate("()=>{for(let i=0;i<120;i++){__step(60,1000/20);const m=document.getElementById('mOk');if(m&&document.getElementById('modal').classList.contains('show'))m.click()}const c=__g().cam,r=__lay.grading;c.user=1;c.ts=c.s=2;c.ux=c.x=(r.x+r.w/2)*22-97;c.uy=c.y=r.y*22-100;__step(60,1000/60)}")
+        g = await p.evaluate("()=>__gradMap()"); at = await p.evaluate("()=>{const r=__lay.grading,c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [((r.x+5.2)*22-c.x)*c.s+L.left,((r.y-.9)*22-c.y)*c.s+L.top,1.6*22*c.s,.9*22*c.s]}")
+        px = Image.open(io.BytesIO(await p.screenshot(clip={'x': at[0], 'y': at[1], 'width': at[2], 'height': at[3]}))).convert('RGB').getdata(); green = sum(g_ > r + 40 and g_ > b + 20 and g_ > 110 for r, g_, b in px)
+        if g['lamps'] != [n] * 3 or (green > 60) != bool(n): out.append(f"river, rooms passed {n}: the lamps in the grading office are {g['lamps']}, and {green} points of green show there")
+        if bool(g['art']) != bool(n) or bool(g['racks']) != bool(n) or g['belt']: out.append(f"river, rooms passed {n}: {g['art']} pictures by Drawing, racks aglow {g['racks']}, a conveyor {g['belt']}")
+    carts = await p.evaluate("()=>{let n=0;for(let i=0;i<600&&!n;i++){__step(10,1000/60);n+=(window.__hauls?__hauls():__ways().hauls).filter(h=>h[3]===1&&Math.hypot(h[0]-__lay.data.x-3.3,h[1]-__lay.data.y)<3).length}return n}")  # 1: loaded, on its way out
+    if not carts: out.append('river, rooms passed: no loaded cart leaves the archive')
+    await ctx.close(); return out + errors
+
+
+async def halls(browser, saves):
+    """Racks past the server room's are seen: with the 25th a data hall stands by the works, with the 65th a second and with the 105th a third, each before the line that says so, clear of every room, the water and one another, with a way to its door; a tap on one opens the servers' sheet, and the whole map shows them all."""
+    out = []; ctx, p, errors = await open_page(browser, saves[240], '?river'); await p.evaluate("()=>{closeSheet();const s=__g().s;s.racks=24;__step(120,1000/60)}")
+    if (await p.evaluate("()=>__halls().up")): out.append('river, the data halls: one stands with 24 racks')
+    for n, racks in ((1, 25), (2, 65), (3, 105)):
+        q = await p.evaluate("(r)=>{const s=__g().s,t=document.getElementById('toast');for(let i=0;i<40&&t.classList.contains('show');i++)__step(30,1000/30);s.racks=r;__step(1,1000/60);const at=__halls().up;let said='';for(let i=0;i<400&&!said;i++){__step(3,1000/60);if(t.classList.contains('show')&&/hall/.test(t.textContent))said=t.textContent}return [at,said]}", racks)
+        if q != [n, f'Data hall {n} is online, by the works.']: out.append(f'river, the data halls: with {racks} racks {q[0]} stand, and the line is {q[1]!r}')
+    H = await p.evaluate("()=>({...__halls(),rooms:Object.entries(__ways().rects).map(([id,r])=>[id,r.x,r.y,r.w,r.h]),wet:__halls().at.map(([x,y,w,h])=>[0,.25,.5,.75,1].some(f=>__river().wet(x+w*f,y-.9)||__river().wet(x+w*f,y+h)))})")
+    boxes = [(f'hall {i + 1}', *b) for i, b in enumerate(H['at'])] + [b for b in H['rooms'] if None not in b]
+    for i, a in enumerate(boxes[:3]):
+        for b in boxes[i + 1:]:
+            if a[1] < b[1] + b[3] and a[1] + a[3] > b[1] and a[2] - .9 < b[2] + b[4] and a[2] + a[4] > b[2] - .9: out.append(f'river, the data halls: {a[0]} stands on {b[0]}')
+        if H['wet'][i]: out.append(f'river, the data halls: {a[0]} stands in the water')
+        if not any(a[1] - .3 < x < a[1] + a[3] + .3 and (a[2] - 1.6 < y < a[2] or a[2] + a[4] < y < a[2] + a[4] + 1.6) for w in H['ways'] for x, y in w[-1:]): out.append(f'river, the data halls: no way leads to the door of {a[0]}')
+    seen = await p.evaluate("()=>{const f=document.getElementById('zFit');f.click();__step(200,1000/60);const c=__g().cam,L=document.getElementById('lab').getBoundingClientRect();return [...__halls().at.map(([x,y,w,h])=>[(x*22-c.x)*c.s+L.left,(y*22-c.y)*c.s+L.top,((x+w)*22-c.x)*c.s+L.left,((y+h)*22-c.y)*c.s+L.top])]}")
+    await p.evaluate("()=>{const c=__g().cam,[x,y,w,h]=__halls().at[0];c.user=1;c.ts=c.s=1;c.ux=c.x=(x+w/2)*22-190;c.uy=c.y=(y+h/2)*22-250;__step(60,1000/60)}")
+    at = await p.evaluate("()=>{const c=__g().cam,[x,y,w,h]=__halls().at[0],L=document.getElementById('lab').getBoundingClientRect();return [((x+w/2)*22-c.x)*c.s+L.left,((y+h/2)*22-c.y)*c.s+L.top]}"); await p.touchscreen.tap(*at); await p.evaluate("()=>__step(40,1000/60)")
+    if await p.evaluate("()=>document.querySelector('#sheet h2')?.textContent") not in ('Server room',): out.append('river, the data halls: a tap on one does not open the server room\'s sheet')
+    if any(a[0] < 0 or a[2] > 390 or a[3] > 780 for a in seen): out.append(f'river, the data halls: the whole map does not hold them all: {seen}')
+    await ctx.close(); return out + errors
+
+
+async def inspectors(browser, saves):
+    """An audit costs money, so whoever does it is seen to come (the founder): on both phones, the bench shut or open, the two come down the village street in home's view for some seconds (the least is on the small phone with the bench open: 3.9), one behind the other, with who they are over them; and nobody has to look for them, for home does not move."""
+    out = []
+    for size in ((390, 844), (360, 640)):
+        for bench in (False, True):
+            ctx, p, errors = await open_page(browser, saves[60], '?river', bench=bench, size=size)
+            q = await p.evaluate("""()=>{closeSheet();for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);const s=__g().s,c=__g().cam,was=[c.x,c.y,c.s],P=CanvasRenderingContext2D.prototype,f=P.fillText;let said=0;P.fillText=function(t,...r){if(t==='Compute Registry')said++;return f.call(this,t,...r)};
+              s.events.push({type:'audit',msg:s.c});let seen=0,named=0,close=9,moved=0;for(let i=0;i<120;i++){said=0;__step(6,1000/60);const A=__folk().filter(p=>p.role==='auditor'&&p.state==='walk'),v=A.filter(p=>{const x=(p.x*22-c.x)*c.s,y=(p.y*22-c.y)*c.s;return x>4&&x<innerWidth-14&&y>__free.top+12&&y<__free.bottom});if(v.length===2){seen+=.1;named+=said?.1:0;close=Math.min(close,Math.hypot(A[0].x-A[1].x,A[0].y-A[1].y))}moved=Math.max(moved,Math.abs(c.x-was[0])+Math.abs(c.y-was[1]))}
+              P.fillText=f;return {seen,named,close,moved}}""")
+            if q['seen'] < 3.5 or q['named'] < 3.5 or q['close'] < .35 or q['moved'] > 1: out.append(f"river, the inspectors, {size[0]} wide, bench {'open' if bench else 'shut'}: in view {q['seen']:.1f} s, named {q['named']:.1f} s, {q['close']:.2f} tiles apart at the least, home moved {q['moved']:.1f}")
+            await ctx.close(); out += errors
+    # for whoever has dragged the map away, a tap on the red line leads to them
+    ctx, p, errors = await open_page(browser, saves[60], '?river')
+    at = await p.evaluate("()=>{closeSheet();for(let i=0;i<20&&(i<4||__look());i++)__step(90,1000/60);const c=__g().cam,s=__g().s,t=document.getElementById('toast');c.user=1;c.ux=c.x=100;c.uy=c.y=700;__step(30,1000/60);s.events.push({type:'audit',msg:s.c});__step(30,1000/60);const r=t.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,t.classList.contains('go'),t.textContent]}")
+    await p.touchscreen.tap(at[0], at[1]); n = await p.evaluate("()=>{__step(90,1000/60);const c=__g().cam;return __folk().filter(p=>p.role==='auditor').filter(p=>{const x=(p.x*22-c.x)*c.s,y=(p.y*22-c.y)*c.s;return x>4&&x<innerWidth-14&&y>__free.top&&y<__free.bottom}).length}")
+    if not at[2] or n != 2: out.append(f'river, the inspectors, with the map dragged away: the line {at[3]!r} is a button: {at[2]}, and a tap on it shows {n} of the two')
+    await ctx.close(); return out + errors
+
+
 PLOT_MINS = (5, 8, 20, 25, 40, 50, 75, 120, 150, 180, 240)  # between them every plot opens or has just been built (seed 1)
 
 
@@ -583,7 +674,7 @@ WORDS = """()=>{const P=CanvasRenderingContext2D.prototype,f=P.fillText,L=[];P.f
 
 async def inside(browser, saves):
     """Buying from inside a room (?river&panels), at 60 and 90 minutes: a tap on a room opens the dock at once, before the view has moved, and a second tap buys, as with today's sheet; the dock is as high for every room; asking what a buy would add changes nothing in the save; a tap just after the way in or a step buys nothing; at most one thing is orange, and nothing on the map lies on another; the lab, a tap beside the room and a drag each end it, and the view goes home. Without the switch there is no dock."""
-    out, seen, gone = [], 0, 0
+    out, seen, gone, laid = [], 0, 0, 0
     for m in (60, 90):
         ctx, p, errors = await open_page(browser, saves[m], '?river&panels'); name = f'river, inside ({m} min)'; say = lambda e: out.append(f'{name}: {e}')
         home = await p.evaluate("()=>{const c=__g().cam;return [c.x,c.y,c.s]}"); high = set()
@@ -630,7 +721,23 @@ async def inside(browser, saves):
         await p.evaluate("()=>__step(24,1000/60)"); await p.locator('#xBtn').tap()
         if await p.evaluate("()=>[__inside().id,document.querySelector('.modal.dock.show')!=null]") != ['s0', True]: say('closing "more" did not come back to the room')
         await p.evaluate("()=>{closeSheet();__step(240,1000/60)}")
+        # what the dock hides is not painted, and all of it is again the moment it can be seen: with the dock closed, under "more", and beside a dock that is narrower than the window
+        dyed = "([x,y])=>{const c=document.getElementById('lc'),r=c.getBoundingClientRect(),g=c.getContext('2d'),k=c.width/r.width;g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#ff00ff';g.fillRect(0,0,c.width,c.height);g.restore();__step(1,1000/60);const q=g.getImageData((x-r.left)*k,(y-r.top)*k,1,1).data;return q[0]>250&&q[1]<5&&q[2]>250}"
+        # the window's width is asked when it changes, not each time the dock is written: that laid the whole page out on the spot, and was what put the dock over the frame bar
+        ask = "()=>{const d=Object.getOwnPropertyDescriptor(window,'innerWidth');let n=0;Object.defineProperty(window,'innerWidth',{configurable:true,get(){n++;return d.get.call(window)}});__step(90,1000/60);Object.defineProperty(window,'innerWidth',d);return n}"
+        idle = await p.evaluate(ask); await p.evaluate("()=>{openRoom('grading');__step(200,1000/60)}"); n = await p.evaluate(ask)
+        if n > idle + 2: say(f'the window was asked its width {n} times in a second and a half with the dock open, and {idle} times without')
+        top = await p.evaluate("()=>document.getElementById('sheet').getBoundingClientRect().top"); got = [await p.evaluate(dyed, [200, top + 60]), await p.evaluate(dyed, [200, top - 60])]
+        n = await p.evaluate("()=>{const a=__inside().made,l=__inside().laid;__step(60,1000/60);return [__inside().made-a,__inside().laid-l]}")
+        laid += n[1]
+        if n[0]: say(f'the blueprints were made anew {n[0]} times in a second')
+        await p.locator('#sheet [data-more]').tap(); got.append(await p.evaluate(dyed, [200, top + 60])); await p.evaluate("()=>closeSheet()"); got.append(await p.evaluate(dyed, [200, top + 60]))
+        await p.set_viewport_size({'width': 900, 'height': 844}); await p.evaluate("()=>{__step(30,1000/60);openRoom('grading');__step(200,1000/60)}"); got.append(await p.evaluate(dyed, [60, top + 60]))
+        await p.set_viewport_size({'width': 390, 'height': 780}); await p.evaluate("()=>__step(60,1000/60)"); top = await p.evaluate("()=>document.getElementById('sheet').getBoundingClientRect().top"); got += [await p.evaluate(dyed, [200, top - 6]), await p.evaluate(dyed, [200, top + 60])]
+        if got != [True, False, False, False, False, False, True]: say(f'the map was left unpainted (under the dock, over it, under "more", closed, beside a narrow dock, over the dock and under it once the window has shrunk): {got}')
+        await p.set_viewport_size({'width': 390, 'height': 844}); await p.evaluate("()=>{closeSheet();__step(240,1000/60)}")
         await ctx.close(); out += errors
+    if laid < 60: out.append(f'river, inside: blueprints were laid only {laid} times, so whether they are made anew was not seen')
     # every room that sells something, one after another by the dock's own arrow: no sentence cut, nothing over anything, and a training room shows each of its first three expansions where it will stand (Mazes, full with two: docs/founder/reviews/2026-12-24-panels.md)
     ctx, p, errors = await open_page(browser, saves[240], '?river&panels'); been = []
     await p.evaluate("()=>{const s=__g().s;s.c=s.c.mul(1e6);for(const x of s.st)x.res=2;s.data=1;__boards().judged.until=1e9;openRoom('s0')}")
@@ -1221,9 +1328,9 @@ def smoke(browser):
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
 
     async def told(name, f):
-        out = await f
-        print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
-    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
+        t0 = time.monotonic(); out = await f; took = f'{time.monotonic() - t0:.0f} s'  # with the others at its side: what it costs its job
+        print('\n'.join(out + [f'{name}: FAIL ({len(out)}, {took})']) if out else f'{name}: ok ({took})'); return not out
+    return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 
 
