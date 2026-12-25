@@ -9,7 +9,7 @@ import { GATE_X, LAY, PLAN, TS, doorOf, placePt, siteId, siteK, spotsOf } from '
 import { benchSeats, compOf } from './comps.ts';
 import { isIn } from './lights.ts';
 import { way, wayFrom } from './walks.ts';
-import { KEEP, RIVER, keepSide } from '../river/plan.ts';
+import { KEEP, RIVER, keepSide, within } from '../river/plan.ts';
 import { FIRST, HOMES, PER, STOP, VILLAGERS, comesBy, empty, doorWay, houseAt, houseOf, isKept, keep, outOf, placeOf, settle, staffNow, verge, wayIn } from '../river/village.ts';
 import { clearRoad, expected, fetch, onlyThese, stepBus } from '../river/bus.ts';
 import type { House } from '../river/village.ts';
@@ -187,7 +187,7 @@ export function dispatch(dt: number,G: Derived){lastG=G;
     else if(x.auto>=1)owed[x.k]=Math.min(3,owed[x.k]+1);});  // the room's next run cart brings the verdict
   stepTraffic(dt,G);if(takeDropped()){const r=LAY.grading,n=nameAt['office (its second line)']||nameAt.office;pop(Math.max(queueEnd(),r.x+1.2,n?n[0]+n[2]+1.6:0),r.y-1.05,'unjudged',DIM);} // over the queue, inside the building's west wall, and clear of the words under your office (it was written behind "grading bench")
   // data: curators carry drives from the archive to training rooms; crawlers fetch from outside
-  if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=cpick(b),room=siteId(x.k),r=LAY[room],tx=r.x+.8+CR()*1.5,ty=r.y+r.h-.6,c=idle('cur');
+  if(s.rooms.data){diskAcc+=(.05+.03*Math.log10(1+G.dSupply))*dt;if(diskAcc>=1){diskAcc=0;const b=built(s),x=cpick(b),room=siteId(x.k),r=LAY[room],[tx,ty]=within(room,r.x+.8+CR()*1.5,r.y+r.h-.6),c=idle('cur');
       if(c){const h=homeOf(c);go(c,room,tx,ty,'disk',()=>act(c,1,null,()=>{pop(tx,ty-.7,'+data',COL.data);goHome(c);}));}
       else if(s.licenses){const a=LAY.data;drones.push({x:a.x+3,y:a.y+1,tx,ty,carry:'disk',then:()=>pop(tx,ty-.7,'+data',COL.data)});}}
     if(s.crawlers){crawlAcc+=Math.min(.4,.05*s.crawlers)*dt;if(crawlAcc>=1){crawlAcc=0;const a=LAY.data;drones.push({x:a.x+a.w+1.5,y:a.y+2.4,tx:a.x+2+CR()*2,ty:a.y+1.5,carry:'web',then:()=>pop(a.x+3,a.y+1,'+scraped',DIM)});}}}

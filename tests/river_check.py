@@ -11,7 +11,7 @@ Usage:  python3 tests/river_check.py    alone, on the page in dist/
 
 Covers: src/river/**, and what src/ui/ does when the switch is on
 """
-import asyncio, io, json, math, os, sys
+import asyncio, io, json, math, os, sys, time
 
 from PIL import Image
 
@@ -1328,8 +1328,8 @@ def smoke(browser):
     saves = {m: golden.sh('node', 'src/sim/state.ts', str(m), '--seed', '1').strip() for m in {*MINS, *BOARD_MINS, 6, 25}}
 
     async def told(name, f):
-        out = await f
-        print('\n'.join(out + [f'{name}: FAIL ({len(out)})']) if out else f'{name}: ok'); return not out
+        t0 = time.monotonic(); out = await f; took = f'{time.monotonic() - t0:.0f} s'  # with the others at its side: what it costs its job
+        print('\n'.join(out + [f'{name}: FAIL ({len(out)}, {took})']) if out else f'{name}: ok ({took})'); return not out
     return [lambda: told('river, switched off', switched_off(browser, saves)), lambda: told('river, the crossing', crossing(browser, saves)), lambda: told('river, the village', village(browser, saves)), lambda: told('river, the train', arrivals(browser, saves)), lambda: told('river, the bus', omnibus(browser, saves)), lambda: told('river, a room going up', going_up(browser, saves)), lambda: told('river, the boards', boards(browser, saves)), lambda: told('river, the badge', badge(browser, saves)), lambda: told('river, home', stays(browser, saves)), lambda: told('river, a story sheet first', story_first(browser, saves)), lambda: told('river, the Machine', machine(browser, saves)), lambda: told('river, the shed', shed(browser, saves)), lambda: told('river, a pinch', fingers(browser, saves)), lambda: told('river, a small phone', narrow(browser, saves)), lambda: told('river, the badges', badges(browser, saves)), lambda: told('river, every plot', plots(browser, saves)), lambda: told('river, the pump', pump(browser, saves)), lambda: told('river, rooms that passed', passes(browser, saves)), lambda: told('river, the data halls', halls(browser, saves)), lambda: told('river, the inspectors', inspectors(browser, saves)), lambda: told('river, the boat', boat(browser, saves)), lambda: told('river, the van', van(browser, saves)), lambda: told('river, the words', words(browser, saves)), lambda: told('river, the dock', dock(browser, saves)), lambda: told('the waking', waking(browser, saves)), lambda: told("the waking's habits", habits(browser, saves)), lambda: told('the doorstep', doorstep(browser, saves)), lambda: told("river, the tag's rests", rests(browser, saves)), lambda: told('river, a round broken off for the dock', dock_mid_round(browser, saves)), lambda: told("river, the tag's words", reasons(browser, saves)), lambda: told('river, inside a room', inside(browser, saves)), lambda: told('river, the table', table(browser, saves)), lambda: told('river, Ines, Otto and Bisi', three(browser, saves)), lambda: told('river, visits to your desk', visits(browser, saves)), lambda: told('round the clock', round_the_clock(browser, saves))] + [
         lambda m=m: told(f'river, {m} min' if m else 'river, a new game', river(browser, saves, m)) for m in (None, *MINS)]
 

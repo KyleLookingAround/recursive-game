@@ -53,7 +53,7 @@ import { PLACES } from '../ui/gardens.ts';
 import { GLOWS, LIGHTS, STANDS, STOCK, standsKey } from '../river/stands.ts';
 import { timing } from '../river/timing.ts';
 import { belt, blaze, cabKey, cabs, carry, feed, hall, ride } from '../river/machine.ts';
-import { RIVER, shapeOf, wet as inWater } from '../river/plan.ts';
+import { RIVER, shapeOf, squeeze, wet as inWater } from '../river/plan.ts';
 import { VERDICT } from '../ui/people.ts';
 import { SHIRT, drawItem, drawPerson, setSpriteFolk } from '../ui/people.ts';
 import type { Person } from '../ui/people.ts';
@@ -594,11 +594,14 @@ function short(l: P[], cut: number): P[] { const out = l.slice(); while (out.len
 const alongOf = (l: P[], t: number, o: { x: number; y: number; a: number }) => along(l, t, o as Haul);
 function along(l: P[], t: number, o: { x: number; y: number; a: number }) { for (let i = 1; i < l.length; i++) { const dx = l[i][0] - l[i - 1][0], dy = l[i][1] - l[i - 1][1], d = Math.hypot(dx, dy); if (t <= d || i === l.length - 1) { const f = d ? Math.min(1, t / d) : 0; o.x = l[i - 1][0] + dx * f; o.y = l[i - 1][1] + dy * f; if (d > .05) o.a = Math.atan2(dy, dx); return; } t -= d; } }
 function stepHauls(dt: number) { const B = built(s), key = B.map(x => x.k).join() + (s.rooms.data ? 'd' : '') + (RIVER && s.rooms.hall ? 'h' : ''); if (key !== haulKey) { haulKey = key; hauls.length = 0; haulOut = -99;
-    if (s.rooms.data) B.forEach((x, i) => { const w = short(wayIn('data', siteId(x.k)), 1.1).slice(1), out = laneOf(w, HLANE), back = laneOf(w.slice().reverse(), HLANE), bit = (): Bit => ({ n: '', x: 0, y: 0, p: null, f: false, k: 1 }); hauls.push({ k: x.k, out, back, lo: lenOf(out), lb: lenOf(back), t: 0, st: 0, wait: i * HGAP * 1.6, began: 0, x: out[0][0], y: out[0][1], a: 0, run: 0, cart: bit(), who: bit() }); });
+    if (s.rooms.data) B.forEach((x, i) => { const w = short(wayIn('data', siteId(x.k)), 1.1).slice(1), r = w.slice().reverse(), past = RIVER ? B.map(q => siteId(q.k)) : [], out = squeeze(laneOf(w, HLANE), w, past), back = squeeze(laneOf(r, HLANE), r, past), bit = (): Bit => ({ n: '', x: 0, y: 0, p: null, f: false, k: 1 }); hauls.push({ k: x.k, out, back, lo: lenOf(out), lb: lenOf(back), t: 0, st: 0, wait: i * HGAP * 1.6, began: 0, x: out[0][0], y: out[0][1], a: 0, run: 0, cart: bit(), who: bit() }); });
     for (let i = 0; i < 160; i++) moveHauls(.25); } // a loaded lab's carts are already out
   moveHauls(dt); }
+/** Whether o, on its way back to the archive too, is a cart's length or less nearer to it than h, close by: h lets it go first. All of them end on the same way, so those with a gap here never come nose to tail where their ways meet. */
+function first(o: Haul, h: Haul): boolean { if (o === h || o.st !== 3 || Math.hypot(o.x - h.x, o.y - h.y) > 3) return false; const d = (h.lb - h.t) - (o.lb - o.t); return d < 1.2 && (d > 1e-6 || Math.abs(d) <= 1e-6 && hauls.indexOf(o) < hauls.indexOf(h)); }
 function moveHauls(dt: number) { const v = HV * Math.max(.35, Math.min(1, dataEff)) * dt; haulClock += dt;
   for (const h of hauls) { if (h.st === 0) { h.wait -= dt; if (h.wait <= 0 && haulClock - haulOut >= HGAP && dataEff > .05) { h.st = 1; h.t = 0; haulOut = h.began = haulClock; } continue; } if (h.st === 2) { h.wait -= dt; if (h.wait <= 0) { h.st = 3; h.t = 0; } continue; }
+    if (RIVER && h.st === 3 && hauls.some(o => first(o, h))) continue;
     h.t += v; h.run += v; along(h.st === 1 ? h.out : h.back, h.t, h); if (h.t >= (h.st === 1 ? h.lo : h.lb)) { if (h.st === 1) { h.st = 2; h.wait = 2.5; } else { h.st = 0; h.wait = Math.max(3, HCYCLE - (haulClock - h.began)); } } } }
 /* ---- staff out on the campus (the game in the 3D look) ----
    A room shows the staff it has places for and counts the rest. Those it has no place for take their breaks outside: one at a time they walk out of their
@@ -635,7 +638,7 @@ function haulBits(add: (b: Bit) => void) { const robot = s.st.some(x => x.built 
 if (GAME && (window as unknown as { __test?: unknown }).__test) Object.assign(window, { __hauls: () => hauls.filter(h => h.st).map(h => [h.x, h.y, h.k, h.st, h.who.x, h.who.y - .2]), __strolls: () => strolls.map(q => [q.x, q.y, q.room, q.st, q.seat]) }); // for checks: the data carts that are out, and who pushes each
 /* Somebody coming back waits for the pictures that come after the page, half a second of the page's life at most, so that the lab does not arrive bare. A new game never waits: all it shows is in the page. */
 let holds = s.t > 60; const held = () => holds = holds && worthWaiting();
-if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready || held(); NAMES.under = RIVER ? -8 : 2; /* on the river a name lies across the front wall: under it stands the next room's sign */ NAMES.sub.office = 'grading bench \u203a'; setKerb(.42, .1, .3, 4, 3); after.push(refreshPics);
+if (GAME) { expectSheets(holds); PAD.top = 1.3; PLAN.look3 = true; PLAN.wait = () => !ready || held(); NAMES.under = RIVER ? -8 : 2; /* on the river a name lies across the front wall: under it stands the next room's sign */ NAMES.sub.office = 'grading bench \u203a'; setKerb(RIVER ? .3 : .42, .1, .3, 4, 3); after.push(refreshPics);
   GROUND3.paths = (c, P) => { const k = c.getTransform().a, strokes = (L: P[][]) => (col: string, wd: number, dash?: number[], blur = 0, off = 0) => { c.save(); if (blur) { c.shadowColor = col; c.shadowBlur = blur * TS * k; } c.strokeStyle = col; c.lineWidth = wd * TS; c.lineCap = dash ? 'butt' : 'round'; c.lineJoin = 'round'; if (dash) { c.setLineDash(dash.map(v => v * TS)); c.lineDashOffset = off * TS; } c.beginPath(); for (const p of L) p.forEach(([x, y], i) => i ? c.lineTo(x * TS, y * TS) : c.moveTo(x * TS, y * TS)); c.stroke(); c.restore(); };
     // side paths: narrow, the same stone, no kerb, bedded soft into the grass; the long walk: flagstones in three courses between kerbs
     const side = strokes(P.filter(p => kindOf(p) === 'side')); side(alpha('void', .38), 1.0, undefined, .3); side(GROUND.kerb, .96); side(WALKC.kerb, .9); side(WALKC.stone, .8); side(alpha('white', .022), .34);
