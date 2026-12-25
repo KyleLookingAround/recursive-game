@@ -32,7 +32,7 @@ export const outside=(id: string)=>{const r=LAY[id];return r.x<HOME.x0||r.x+r.w>
 export const DROP=11.4;
 /** A room's door: its x, a step inside it (yIn), and where it is reached from (yCor): the walking line of the hallway it
    opens on (`walkOf`), or half a tile outside for a room that stands alone. Hallways and doors are walked at right angles. */
-export function doorOf(id: string){const r=LAY[id],top=r.door==='top';if(r.door==='east'||r.door==='west'){const e=r.door==='east',y=r.y+(r.dy??r.h/2),X=e?r.x+r.w:r.x;return{x:X,yIn:y,yCor:y,xIn:X+(e?-.6:.6),xOut:X+(e?.5:-.5)};}const dx=r.x+(r.dx??r.w/2),b=BUILDINGS.find(q=>q.hall&&q.rooms.includes(id));return{x:dx,yIn:top?r.y+.6:r.y+r.h-.6,yCor:b?walkOf(b):Math.round((top?r.y-.5:r.y+r.h+.5)*100)/100,xIn:dx,xOut:dx};} // xIn, xOut: the x of the step inside and of the way outside, the door's own but for a door in a side wall
+export function doorOf(id: string){const r=LAY[id],top=r.door==='top';if(r.door==='east'||r.door==='west'){const e=r.door==='east',y=r.y+(r.dy??r.h/2),X=e?r.x+r.w:r.x;return{x:X,yIn:y,yCor:y,xIn:X+(e?-.6:.6),xOut:X+(e?.5:-.5)};}const dx=r.x+(r.dx??r.w/2),b=BUILDINGS.find(q=>q.hall&&q.rooms.includes(id));return{x:dx,yIn:top?r.y+.6:r.y+r.h-.6,yCor:b?walkOf(b):Math.round((top?r.y-.5:r.y+r.h+(r.out??.5))*100)/100,xIn:dx,xOut:dx};} // xIn, xOut: the x of the step inside and of the way outside, the door's own but for a door in a side wall
 /** The building over the road (its id on the floor plan): nobody buys it. It lights up when the first room improves itself (examroom.ts). */
 export const EXAM_ROOM='evals';
 export function roomName(id: string){const k=siteK(id);return k>=0?TK[k].name:id===EXAM_ROOM?'Exam room':ROOMS[id].name;}

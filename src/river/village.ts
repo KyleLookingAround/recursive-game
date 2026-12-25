@@ -50,10 +50,15 @@ const place = new Map<number, number>();
  *  loaded, drawn with fewer than it has, spreads them over all its places. A desk keeps its place as long as somebody sits at it. */
 export function settle(desks: number[], n: number): void {
   const fresh = !place.size, here = new Set(desks); staff = n;
-  for (const d of place.keys()) if (!here.has(d) || place.get(d)! >= n) place.delete(d);
-  const taken = new Set(place.values()), some = desks.filter(d => d && !place.has(d));
+  for (const d of place.keys()) if (!here.has(d) || place.get(d)! >= n + own.size) place.delete(d);
+  for (const d of desks) if (own.has(d)) place.set(d, own.get(d)!);
+  const taken = new Set([...place.values(), ...own.values()]), some = desks.filter(d => d && !place.has(d));
   some.forEach((d, i) => { let k = fresh ? Math.floor((i + .5) * n / some.length) : Math.max(0, n - 1) /* a new lab draws somebody at the first desk before anybody is hired: they live in the first house */; while (k > 0 && taken.has(k)) k--; if (taken.has(k)) while (taken.has(k)) k++; place.set(d, k); taken.add(k); });
 }
+/** Desks whose place is their own whenever they are taken (who.ts). Nobody else is given one of these, hired yet or not. */
+const own = new Map<number, number>();
+export function keep(desk: number, n: number): void { own.set(desk, n); }
+export const isKept = (n: number) => { for (const k of own.values()) if (k === n) return true; return false; };
 /** A lab loaded afresh, and for checks: nobody has a place yet. */
 export function empty(): void { place.clear(); staff = 0; }
 /** The house of the one at this desk; null: none, they live out of the village. */

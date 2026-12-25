@@ -6,8 +6,8 @@
 // rules never read any of it.
 import json from '../../docs/design/river.json' with { type: 'json' };
 import type { Plot as FilePlot } from '../data/types.ts';
-/** A plot; on the river a door may be in a side wall, `dy` tiles down it (its middle if left out). */
-export type Plot = Omit<FilePlot, 'door'> & { door?: 'top' | 'east' | 'west'; dy?: number };
+/** A plot; on the river a door may be in a side wall, `dy` tiles down it (its middle if left out). `out`: how far in front of a door in the front wall its way passes (half a tile if left out). */
+export type Plot = Omit<FilePlot, 'door'> & { door?: 'top' | 'east' | 'west'; dy?: number; out?: number };
 
 /** Whether the page was opened with `?river` (a page in a frame has no address of its own: `window.__q`, as in study.ts). */
 export const RIVER: boolean = typeof location !== 'undefined' && new URLSearchParams((globalThis as { __q?: string }).__q ?? location.search).has('river');
@@ -50,21 +50,22 @@ export const PLOTS: Record<string, Plot> = {};
 export const SHAPES: Record<string, { poly: P[]; doors: P[] }> = {};
 export const shapeOf = (id: string) => SHAPES[id];
 for (const n in D.rooms) { const r = D.rooms[n], id = OURS[n] ?? n, [x, y, w, h] = r.box, side = r.side; if (id) SHAPES[id] = { poly: r.outline, doors: r.doors || [r.door] }; if (id) PLOTS[id] = { x, y, w, h, ...(side === 'N' ? { door: 'top' } : side === 'E' ? { door: 'east' } : side === 'W' ? { door: 'west' } : {}), ...(side === 'E' || side === 'W' ? { dy: +(r.door[1] - y).toFixed(2) } : { dx: +(r.door[0] - x).toFixed(2) }) }; }
-/** The place's parts, named when the map is too far out for rooms: each with the rooms that make it (it is named once one of them stands) and a point on open ground. */
-export const AREAS: { name: string; rooms: string[]; x: number; y: number }[] = [{ name: 'the village', rooms: ['office'], x: 12, y: -1.6 }, { name: 'your side', rooms: ['office'], x: 3.3, y: 12.1 }, { name: 'the first green', rooms: ['sort', 'servers', 'arith', 'tower'], x: 11.7, y: 28.5 }, { name: 'the works', rooms: ['power', 'cooling', 'circuit'], x: 29.2, y: 28.9 },
-  { name: 'the archive', rooms: ['data'], x: -4.2, y: 35.2 }, { name: 'the exam room', rooms: ['evals'], x: -11.9, y: 35 }, { name: 'the second green', rooms: ['fold', 'draw', 'kernel', 'code'], x: 11.8, y: 44.8 }, { name: 'the machine', rooms: ['hall'], x: 12.2, y: 23.9 }];
+PLOTS.games.out = 0; // Sorting's back wall begins right in front of Games: the way there passes at its very door, and whoever stops at it stands on the way, not in the wall
+/** The place's parts, named when the map is too far out for rooms: each with the rooms that make it (it is named once one of them stands) and a point on open ground, where its name covers no room and no seat from the farthest view. */
+export const AREAS: { name: string; rooms: string[]; x: number; y: number }[] = [{ name: 'the village', rooms: ['office'], x: 12, y: -1.6 }, { name: 'your side', rooms: ['office'], x: 3.3, y: 12.6 }, { name: 'the first green', rooms: ['sort', 'servers', 'arith', 'tower'], x: 12.2, y: 26.25 }, { name: 'the works', rooms: ['power', 'cooling', 'circuit'], x: 29.2, y: 28.9 },
+  { name: 'the archive', rooms: ['data'], x: -5.6, y: 35.45 }, { name: 'the exam room', rooms: ['evals'], x: -11.9, y: 37.7 }, { name: 'the second green', rooms: ['fold', 'draw', 'kernel', 'code'], x: 11.8, y: 53.9 }, { name: 'the machine', rooms: ['hall'], x: 12.2, y: 23.9 }];
 /** Whether the point is inside the outline. */
 export function inside(o: P[], x: number, y: number): boolean { let c = false; for (let i = 0, j = o.length - 1; i < o.length; j = i++) { const [a, b] = o[i], [p, q] = o[j]; if (b > y !== q > y && x < (p - a) * (y - b) / (q - b) + a) c = !c; } return c; }
 /** The village street, west to east. Staff live along it: they come to work from a house on it, and go home to it. */
 export const STREET: P[] = smooth<P>([[-62, -3], [-44, 2.6], [-33, 5.2], [-26, 4], [-22, 3.6], [-14, 2.6], [-6, 3], [3, 3.2], [12, 3.2], [23, 3.2], [30, 4.4], [37, 6.6], [39.4, 11], [38.9, 14.4], [38.6, 17]]);
-/** The archive's way runs half a tile north of the plan's, which lay on the top of Sorting's back wall (a wall stands a tile high). */
+/** The archive's way runs half a tile north of the plan's, which lay on the top of Sorting's back wall (a wall stands a tile high); and just clear of the front of Games, which is round. The way to grading keeps off that room's corner. */
 /** Where the boat ties up (docs/ideas/WAYS.md): a jetty from the far bank at home's right edge, and the path from it between the servers and the works. Goods never cross the bridge. `stern`: where the boat's stern lies, whatever its length, clear of the planks. */
 export const JETTY = { x0: 23, x1: 24.3, y0: 24.55, y1: 26.7, stern: [22.72, 24.6] as P };
 /** The network's points, and its ways: [from, to, points between]. `d:room` is a room's door. A way is laid once somebody takes it; `always` are the bank's own. */
 export const NODES: Record<string, P> = {
   gate: [15.4, 3.2], lane: [-.75, 3.15], west: [-10, 2.72], east: [29, 4.25], bw: [-1.4, 10.7], bo: [3.24, 10.66], bm: [10.4, 12.42], head: [12.2, 12.5], bc: [15.4, 12.55], bg: [18.2, 13.95], be: [24.2, 14.6],
   isle: [12.2, 15.2], isle2: [12.2, 22.4], foot: [12.2, 25.8], ws: [7.09, 28.7], wa: [7.1, 34.55], wt: [7.1, 37.6], t: [11.6, 37.6], et: [16.3, 37.6], es: [16.3, 33.96], ea: [16.37, 28.23], pw: [24, 37.6],
-  stop: [22.6, 3.2], farw: [-33, 5.2], fare: [38.6, 17], arch: [-2.4, 27.6], yard: [-1.5, 25.9], garden: [3, 24.95], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04], jetty: [23.7, 26.6],
+  stop: [22.6, 3.2], farw: [-33, 5.2], fare: [38.6, 17], arch: [-2.4, 27.6], yard: [-1.5, 25.9], garden: [3, 25.2], f1: [7.2, 42.3], k1: [7.2, 49.46], c1: [16.3, 49.36], dr: [16.3, 42.04], jetty: [23.7, 26.6],
 };
 /** `with`: laid only once all these rooms stand. */
 export const WAYS: { a: string; b: string; via?: P[]; always?: boolean; with?: string[] }[] = [
@@ -72,13 +73,13 @@ export const WAYS: { a: string; b: string; via?: P[]; always?: boolean; with?: s
   { a: 'farw', b: 'west', via: [[-26, 4], [-22, 3.6], [-14, 2.6]] }, { a: 'east', b: 'fare', via: [[30, 4.4], [37, 6.6], [39.4, 11]] }, // the street past the first row, both ways: for who lives there
   { a: 'west', b: 'lane', via: [[-6, 3]], always: true }, { a: 'lane', b: 'gate', via: [[3, 3.2], [12, 3.2]], always: true }, { a: 'gate', b: 'stop', always: true }, { a: 'stop', b: 'east', via: [[26, 3.6]], always: true }, // along the village street
   { a: 'lane', b: 'bw', via: [[-.8, 6.5], [-.9, 9.4]], always: true }, { a: 'bw', b: 'bo', always: true }, { a: 'bo', b: 'bm', via: [[4.8, 11.35], [6.4, 12.1]], always: true }, { a: 'bm', b: 'head', always: true }, { a: 'head', b: 'bc', always: true },
-  { a: 'gate', b: 'bc', always: true }, { a: 'bc', b: 'bg', via: [[16.9, 13.35]], always: true }, { a: 'bg', b: 'be', via: [[20, 14.4], [22, 14.5]] }, { a: 'be', b: 'd:break' }, { a: 'd:break', b: 'd:lounge' },
+  { a: 'gate', b: 'bc', always: true }, { a: 'bc', b: 'bg', via: [[16.1, 13.4], [17, 13.75]], always: true }, { a: 'bg', b: 'be', via: [[20, 14.4], [22, 14.5]] }, { a: 'be', b: 'd:break' }, { a: 'd:break', b: 'd:lounge' },
   { a: 'bo', b: 'd:office', always: true }, { a: 'bm', b: 'd:maze', always: true }, { a: 'bg', b: 'd:grading', always: true },
   { a: 'head', b: 'isle', via: [[12.2, 13.05]], always: true }, { a: 'isle', b: 'isle2', always: true }, { a: 'isle2', b: 'foot', via: [[12.2, 25]], always: true }, { a: 'isle2', b: 'd:hall' },
   { a: 'foot', b: 'ws', via: [[9.2, 26.3], [7.35, 27.7]] }, { a: 'ws', b: 'd:sort' }, { a: 'ws', b: 'wa' }, { a: 'wa', b: 'd:arith' }, { a: 'wa', b: 'wt' },
   { a: 'foot', b: 'ea', via: [[15, 26.3], [16.1, 27.4]] }, { a: 'ea', b: 'd:arc' }, { a: 'ea', b: 'es' }, { a: 'es', b: 'd:servers' }, { a: 'es', b: 'et' },
   { a: 'wt', b: 't' }, { a: 't', b: 'et' }, { a: 't', b: 'd:tower' }, { a: 'et', b: 'pw' }, { a: 'pw', b: 'd:power' }, { a: 'd:power', b: 'd:cooling' }, { a: 'd:power', b: 'd:circuit' },
-  { a: 'ws', b: 'garden', via: [[6.7, 26.1], [5.2, 25.05]] }, { a: 'garden', b: 'd:games' }, { a: 'garden', b: 'yard', via: [[.2, 24.98]] }, { a: 'yard', b: 'arch' }, { a: 'arch', b: 'd:data' }, { a: 'd:data', b: 'd:evals' },
+  { a: 'ws', b: 'garden', via: [[6.7, 26.1], [5.2, 25.24]] }, { a: 'garden', b: 'd:games' }, { a: 'garden', b: 'yard', via: [[.2, 25.12]] }, { a: 'yard', b: 'arch' }, { a: 'arch', b: 'd:data' }, { a: 'd:data', b: 'd:evals' },
   { a: 'wt', b: 'f1' }, { a: 'f1', b: 'd:fold' }, { a: 'f1', b: 'k1' }, { a: 'k1', b: 'd:kernel' }, { a: 'et', b: 'dr' }, { a: 'dr', b: 'd:draw' }, { a: 'dr', b: 'c1' }, { a: 'c1', b: 'd:code' }, { a: 'jetty', b: 'pw', via: [[23.85, 28], [23.95, 31]] },
 ];
 /** Places to sit, as gardens.ts lists its own: on the island, on the first green, in the meadow, by the coffee cart, in the kitchen garden. */
@@ -90,6 +91,12 @@ export const SEATS: { id: string; x: number; y: number; box: [number, number, nu
 ];
 /** The plot ids of the rooms the plan names by their own (layout.ts fills it in: training rooms are 's0', 's1'...). */
 export const AT: Record<string, string> = {};
+/** How far the point is from the wall of a room, whichever way its outline runs: 0 or less inside it. */
+export function offWall(id: string, x: number, y: number): number { const o = SHAPES[id]?.poly; if (!o) return 1e9; let d = 1e9; for (let i = 0; i < o.length; i++) { const [a, b] = o[i], [p, q] = o[(i + 1) % o.length], X = p - a, Y = q - b, t = Math.max(0, Math.min(1, ((x - a) * X + (y - b) * Y) / (X * X + Y * Y || 1))); d = Math.min(d, Math.hypot(a + X * t - x, b + Y * t - y)); } return inside(o, x, y) ? -d : d; }
+/** The point, or, where that lies in or near the wall of a room that is not a box, the first one clear of it on the line to the room's middle. */
+export function within(id: string, x: number, y: number): P { const o = SHAPES[id]?.poly; if (!o || !RIVER) return [x, y]; const xs = o.map(q => q[0]), ys = o.map(q => q[1]), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2; for (let f = 0; f < 1; f += .05) { const a = x + (mx - x) * f, b = y + (my - y) * f; if (offWall(id, a, b) < -.45) return [a, b]; } return [mx, my]; }
+/** A lane beside a way, back on the way itself where it would run into a room it only passes: between Games and Sorting there is no room for two lanes. */
+export function squeeze(lane: P[], way: P[], ids: string[]): P[] { return lane.map((q, i) => ids.some(id => offWall(id, q[0], q[1]) < .15) ? way[i] : q); }
 /** Whether the point is in the water, `m` tiles or more from its edge (less than 0: also that far outside it). */
 export function wet(x: number, y: number, m = 0): boolean {
   if (((x - ISLAND.x) / (ISLAND.rx + m)) ** 2 + ((y - ISLAND.y) / (ISLAND.ry + m)) ** 2 < 1) return false;
