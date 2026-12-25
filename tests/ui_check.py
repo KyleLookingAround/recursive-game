@@ -4278,8 +4278,7 @@ SAME = {'load_over', 'time_away', 'buy_tens', 'buy_fives', 'record_chips', 'benc
 OWN = {'zoom_far': 'nothing: this one looks at both maps by itself', 'bus': 'omnibus', 'trains': 'arrivals (the staff), boat (the racks), halls (where they stand)'}
 # NOT_YET: it asks after a place of today's map, and has to be given the river's. A name leaves this list when it passes there; none is to be asked less than it asks here.
 NOT_YET = {'camera': "today's home and its rows", 'campus_views': "today's quarters", 'no_train_inside': "today's rails",
-           'keeps_to_ways': "today's paths", 'grounds_hold': "today's lawns", 'crawler': 'the dish, still to come',
-           }
+           'keeps_to_ways': "today's paths", 'grounds_hold': "today's lawns"}
 
 
 async def at_once(checks, jobs=None):

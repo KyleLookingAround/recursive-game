@@ -251,7 +251,8 @@ In the order a player meets it. The founder plays after 3, after 5, and once mor
 - *The heatwave's water* (`pump.ts`): a pump on the bank behind the cooling plant, in place of the tanker; the view goes to it when it is paid for.
 - *What a room says when it passes:* each line was held against the map. Sorting's conveyor became the carts, Games' line says what the rule does, and the coffee roof moved off the grading office's three lamps. `PASS_LINES` in `tests/river_check.py` holds the list, and `words.test.ts` the things no line may name.
 - *The audit's two* come on foot, seen from home from their first step, in dark suits with "Compute Registry" over them until they are at the door.
-- *Let go:* the inspector's car, the heat's shimmer. *Still to come:* the crawlers' dish, by the archive.
+- *The crawlers' dishes* (`dish.ts`): on the grass south of the archive, one, two or three, turning while crawlers run.
+- *Let go:* the inspector's car, the heat's shimmer.
 
 Today's ground goes in the release that switches this on.
 
